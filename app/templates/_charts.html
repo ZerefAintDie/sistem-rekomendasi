@@ -1,0 +1,50 @@
+{# SVG charts drawn from trace values. Each chart has a text alternative. #}
+
+{% macro vector(v, label, id) %}
+{% set cells = strip_cells(v) %}
+<figure class="vec" id="{{ id }}">
+  <figcaption><b>{{ label|safe }}</b> <span class="vec-meta">{{ v|length }} dimensi, norma {{ norm(v)|num(3) }}</span></figcaption>
+  {% if cells %}
+  <svg class="strip" viewBox="0 0 384 18" preserveAspectRatio="none" role="img"
+       aria-label="Strip nilai {{ v|length }} dimensi. Biru positif, oranye negatif, makin pekat makin besar.">
+    {% for c in cells %}<rect x="{{ c.x }}" y="0" width="{{ c.w }}" height="18" fill="{{ c.fill }}"><title>dim {{ c.i }}: {{ c.v|num(4) }}</title></rect>{% endfor %}
+  </svg>
+  <details class="full-numbers">
+    <summary>Lihat {{ v|length }} angka</summary>
+    <p class="numbers">{% for x in v %}<span>{{ x|num(4) }}</span>{% endfor %}</p>
+  </details>
+  {% else %}
+  <p class="help">Vektor tidak tersedia di trace ini.</p>
+  {% endif %}
+</figure>
+{% endmacro %}
+
+{% macro attention_bars(weights, label) %}
+{% set n = weights|length %}
+{% set mx = (weights|max) if n else 1 %}
+{% set bw = 300 / (n if n else 1) %}
+<figure class="att">
+  <figcaption>{{ label }}</figcaption>
+  <svg viewBox="0 0 300 80" role="img" class="att-svg"
+       aria-label="{{ label }}. Bobot tertinggi {{ mx|num(3) }} di sesi s{{ (weights.index(mx) + 1) if n else 0 }}.">
+    <line x1="0" y1="70" x2="300" y2="70" class="axis"/>
+    {% for w in weights %}
+      {% set h = 66 * (w / mx if mx > 0 else 0) %}
+      <rect x="{{ (loop.index0 * bw + 1)|round(2) }}" y="{{ (70 - h)|round(2) }}" width="{{ (bw - 2)|round(2) }}" height="{{ h|round(2) }}" class="att-bar"><title>s{{ loop.index }}: {{ w|num(4) }}</title></rect>
+    {% endfor %}
+    <text x="0" y="79" class="axis-label">s1</text>
+    <text x="300" y="79" class="axis-label" text-anchor="end">s{{ n }}</text>
+  </svg>
+</figure>
+{% endmacro %}
+
+{% macro heatmap(m, label) %}
+{% set n = m|length %}
+{% set c = 240 / (n if n else 1) %}
+<figure class="heat">
+  <figcaption>{{ label }}</figcaption>
+  <svg viewBox="0 0 240 240" role="img" aria-label="{{ label }}: baris = posisi sesi yang bertanya, kolom = sesi yang dilihat.">
+    {% for row in m %}{% set i = loop.index0 %}{% for x in row %}<rect x="{{ (loop.index0 * c)|round(2) }}" y="{{ (i * c)|round(2) }}" width="{{ (c + 0.05)|round(2) }}" height="{{ (c + 0.05)|round(2) }}" fill="{{ heat_fill(x) }}"><title>s{{ i + 1 }} → s{{ loop.index }}: {{ x|num(3) }}</title></rect>{% endfor %}{% endfor %}
+  </svg>
+</figure>
+{% endmacro %}

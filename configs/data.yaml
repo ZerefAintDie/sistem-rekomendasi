@@ -1,0 +1,46 @@
+# Data paths, column names (from docs/DATA_SCHEMA.md) and sampling rules
+seed: 101
+
+paths:
+  archive: data/raw/deezer-recsys25.tar.gz
+  interim: data/interim
+  sample: data/sample
+  processed: data/processed
+
+archive:
+  sessions_prefix: deezer-recsys25/user_sessions/
+  embeddings_prefix: deezer-recsys25/track_embeddings/
+
+columns:
+  sessions:
+    user_id: user_id
+    track_id: track_id
+    session_id: session_id
+    ts: ts                # unix time in seconds
+  embeddings:
+    track_id: track_id
+    artist_id: art_id
+    svd: svd
+    svd_struct: true      # svd stored as struct<list: list<struct<item: double>>>
+    audio: audio
+
+sampling:
+  sample_permille: 20     # keep users with hash(user_id) % 1000 < 20 (about 2 %)
+  max_users: 20000        # cap after the session filter (deterministic by hash)
+  min_sessions: 50        # CLAUDE.md rule (L+1+19); official uses 300, which leaves only 119 users in a 2 % sample
+
+session:
+  use_dataset_sessions: true   # session_id exists in the data
+  gap_minutes: 30              # only used if use_dataset_sessions is false
+  max_len: 10                  # K: keep the first 10 tracks of each session
+
+split:
+  n_valid: 10
+  n_test: 10
+  seed: 0                      # official: np.random.seed(0) before choosing valid indices
+
+sequence:
+  seq_len: 30                  # L
+  train_step: 20               # official samples_step: one training window every 20 sessions
+
+normalize_embeddings: true     # official normalize_embedding

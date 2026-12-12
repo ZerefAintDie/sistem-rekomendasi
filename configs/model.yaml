@@ -1,0 +1,25 @@
+# Model hyperparameters (paper Sec. 4.3.3 + official code, see docs/DECISIONS.md)
+d: 128                 # embedding dim (SVD dim)
+seq_len: 30            # L
+session_len: 10        # K, tracks kept per session
+num_blocks: 2          # B
+num_heads: 2           # H
+dropout: 0.0           # official config dropout_rate = 0
+input_scale: true      # official: session embeddings * sqrt(d) before Transformer
+alpha: 0.5             # ACT-R BL decay
+
+# ACT-R normalisation choices
+bl_log: true           # official code + ACT-R theory: softmax(ln sum); paper Eq.1 omits ln (toy example uses false)
+flatten_actr: 0.5      # official PISA: w_v = s_v^0.5 / sum s^0.5 (toy example uses 1.0)
+actr_init: 0.1         # official init of learnable w_BL, w_SPR, w_P
+num_favs: 20           # top-BL tracks forming m_long (official num_favs)
+skip_connection: true  # official PISA: m_u = normalize(fused + m_s_l)
+
+# REACTA heads (official AU2ACTR uses hidden_dim 512)
+audio_hidden: [512, 256]   # f: a_v -> 512 -> 256 -> d, ReLU (official)
+actr_hidden: [512, 128]    # g: [f(a_v); m_u] -> 512 -> 128 -> 2, ReLU (official)
+
+# Scoring at inference for REACTA:
+#   paper:    r = BL + SPR + m_u.m_v, BL/SPR real for history tracks, g() for unseen tracks (Eq. 7)
+#   official: r = m_u.m_v + gamma * sum(g()) for every track (official predict())
+score_mode: paper

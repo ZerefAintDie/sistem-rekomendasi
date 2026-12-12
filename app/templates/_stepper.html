@@ -1,0 +1,20 @@
+{# Seven steps in model order. On pages without a trace only step 1 is a link. #}
+<nav class="stepper" aria-label="Tahap proses model">
+  <ol>
+  {% for key, label in steps %}
+    {% set n = loop.index %}
+    <li>
+    {% if key == "pilih" %}
+      <a class="step {% if current == 'pilih' %}is-current{% endif %}" href="{{ pick_href|default('/') }}"
+         {% if current == 'pilih' %}aria-current="step"{% endif %}>
+        <span class="step-n">{{ n }}</span><span class="step-label">{{ label }}</span></a>
+    {% elif has_trace %}
+      <a class="step" href="#langkah-{{ key }}" data-step="{{ key }}">
+        <span class="step-n">{{ n }}</span><span class="step-label">{{ label }}</span></a>
+    {% else %}
+      <span class="step is-locked"><span class="step-n">{{ n }}</span><span class="step-label">{{ label }}</span></span>
+    {% endif %}
+    </li>
+  {% endfor %}
+  </ol>
+</nav>

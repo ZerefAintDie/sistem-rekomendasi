@@ -1,0 +1,15 @@
+# Web UI settings (scripts/run_app.py)
+host: 127.0.0.1
+port: 8000
+device: cpu                     # cpu keeps the GPU free for training; cuda also works
+checkpoint: reacta_P_seed2025.pt  # file in train.yaml paths.checkpoints
+split: test                     # targets shown in the UI
+top_n: 50                       # score rows kept in a trace
+n_actr: 30                      # history tracks shown in the ACT-R step
+n_new: 10                       # new tracks shown in the audio -> f -> g step
+user_list_limit: 200            # users offered in the picker (sorted by id)
+trace_cache: 64                 # traces kept in memory
+configs:
+  data: configs/data.yaml
+  model: configs/model.yaml
+  train: configs/train.yaml

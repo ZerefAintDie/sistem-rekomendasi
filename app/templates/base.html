@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="id" data-theme="auto">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Replikasi REACTA{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+  <script>
+    // Apply a saved theme before first paint (avoids a flash of the wrong theme).
+    try { var th = localStorage.getItem("reacta-theme"); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
+  </script>
+</head>
+<body class="page-{{ page }}">
+  <a class="skip" href="#isi">Lompat ke isi</a>
+  <header class="top">
+    <div class="top-inner">
+      <a class="brand" href="/">Replikasi REACTA</a>
+      <p class="draft-label" title="DESIGN.md belum diisi Pino. Tampilan ini sementara.">Draft tanpa arah desain</p>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false">
+        <span class="theme-toggle-text">Tema gelap</span>
+      </button>
+    </div>
+  </header>
+
+  {% block stepper %}{% endblock %}
+
+  <main id="isi" tabindex="-1">
+    {% block main %}{% endblock %}
+  </main>
+
+  <footer class="foot">
+    <p>Replikasi tanpa modifikasi dari Tran dkk., <cite>"Beyond the past": Leveraging Audio and Human Memory for Sequential Music Recommendation</cite>, RecSys 2025. Kode resmi:
+      <a href="https://github.com/deezer/recsys25-reacta" rel="noopener">github.com/deezer/recsys25-reacta</a>.
+      Data: sampel dataset Deezer (Zenodo 17154089). Lagu hanya ditampilkan sebagai ID.</p>
+  </footer>
+  <script src="/static/js/app.js" defer></script>
+</body>
+</html>

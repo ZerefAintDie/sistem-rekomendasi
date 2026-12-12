@@ -1,0 +1,72 @@
+{% set a = t.actr %}
+{% set unit = "satuan waktu contoh" if is_toy else "detik" %}
+<h2 id="h-actr"><span class="eqno">Tahap 3</span> Komponen ACT-R di waktu sesi target</h2>
+<p class="step-lede">Tiga nilai memori untuk lagu yang pernah didengar user. Base-level (BL) naik kalau lagu sering dan baru
+  didengar. Spreading (SPR) naik kalau lagu sering muncul setelah lagu di sesi terakhir. Partial matching (P) naik kalau
+  embedding lagu mirip lagu di sesi terakhir.</p>
+
+<div class="formula">
+  <p class="formula-line"><span class="f">BL<sub>v</sub> = softmax({% if a.bl_log %} ln {% endif %}Σ<sub>k</sub> (t<sub>s</sub> − t<sub>k</sub>)<sup>−α</sup>)</span><span class="eqref">Eq. 1</span></p>
+  <p class="formula-line"><span class="f">SPR<sub>v</sub> = Σ<sub>v′ ∈ s<sub>l−1</sub></sub> C[v, v′]</span><span class="eqref">Eq. 2</span></p>
+  <p class="formula-line"><span class="f">P<sub>v</sub> = Σ<sub>v′ ∈ s<sub>l−1</sub></sub> m<sub>v</sub><sup>T</sup> m<sub>v′</sub></span><span class="eqref">Eq. 3</span></p>
+  <p class="formula-sub">α = {{ a.alpha|num(2) }}. t<sub>s</sub> = waktu mulai sesi target, selisih waktu dalam {{ unit }}.
+    Softmax dihitung atas {{ a.n_history_tracks|integer }} lagu riwayat user{% if a.bl_log %}, setelah ln seperti kode resmi{% endif %}.</p>
+</div>
+
+<p class="last-session">Sesi terakhir s<sub>l−1</sub>:
+  {% for v in a.last_session_tracks %}<code class="id">{{ v }}</code>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+
+<p class="help">{{ a.note }} Buka satu lagu untuk melihat setiap suku penjumlahannya.</p>
+
+{% if a.tracks %}
+<div class="legend" aria-hidden="true">
+  <span class="key key-bl">BL</span><span class="key key-spr">SPR</span><span class="key key-p">P</span>
+</div>
+<ul class="track-calc">
+  {% for r in a.tracks %}
+  <li>
+    <details>
+      <summary>
+        <code class="id">{{ r.track }}</code>
+        <span class="marks">
+          {% if r.in_last_session %}<span class="tag">di sesi terakhir</span>{% endif %}
+          {% if r.in_ground_truth %}<span class="tag tag-gt">ada di sesi target</span>{% endif %}
+        </span>
+        <span class="vals">
+          <span><abbr title="Base-level">BL</abbr> <b class="c-bl">{{ r.bl|num(4) }}</b></span>
+          <span><abbr title="Spreading">SPR</abbr> <b class="c-spr">{{ r.spr|num(4) }}</b></span>
+          <span><abbr title="Partial matching">P</abbr> <b class="c-p">{{ r.p|num(4) }}</b></span>
+          <span>{{ r.listen_times|length }}× didengar</span>
+        </span>
+      </summary>
+      <div class="calc">
+        <h4>Base-level</h4>
+        <div class="table-wrap is-plain">
+        <table class="mini">
+          <thead><tr>{% if is_toy %}<th scope="col">t<sub>k</sub></th>{% endif %}<th scope="col">t<sub>s</sub> − t<sub>k</sub> ({{ unit }})</th>{% if not is_toy %}<th scope="col">hari</th>{% endif %}<th scope="col">(t<sub>s</sub> − t<sub>k</sub>)<sup>−α</sup></th></tr></thead>
+          <tbody>
+          {% for tk in r.listen_times %}
+            {% set dt = a.t_ref - tk %}
+            <tr>{% if is_toy %}<td>{{ tk }}</td>{% endif %}<td>{{ dt|integer if not is_toy else dt|num(0) }}</td>{% if not is_toy %}<td>{{ r.listen_days_ago[loop.index0]|num(2) }}</td>{% endif %}<td>{{ (dt ** (-a.alpha))|sci }}</td></tr>
+          {% endfor %}
+          </tbody>
+          <tfoot><tr><th scope="row" colspan="{{ 2 if is_toy else 3 }}">Jumlah (aktivasi mentah)</th><td>{{ r.raw|sci }}</td></tr>
+          {% if a.bl_log %}<tr><th scope="row" colspan="{{ 2 if is_toy else 3 }}">ln jumlah</th><td>{{ r.raw|ln|num(4) }}</td></tr>{% endif %}
+          <tr><th scope="row" colspan="{{ 2 if is_toy else 3 }}">BL setelah softmax</th><td><b class="c-bl">{{ r.bl|num(6) }}</b></td></tr></tfoot>
+        </table>
+        </div>
+
+        <h4>Spreading</h4>
+        <p class="sum-line">SPR = {% for x in r.spr_terms %}C[<code class="id">{{ r.track }}</code>, <code class="id">{{ x.track }}</code>] {{ x.c|num(4) }}{% if not loop.last %} + {% endif %}{% endfor %} = <b class="c-spr">{{ r.spr|num(4) }}</b></p>
+
+        <h4>Partial matching</h4>
+        <p class="sum-line">P = {% for x in r.p_terms %}m·m<sub><code class="id">{{ x.track }}</code></sub> {{ x.dot|num(4) }}{% if not loop.last %} + {% endif %}{% endfor %} = <b class="c-p">{{ r.p|num(4) }}</b></p>
+      </div>
+    </details>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="notice is-empty">User ini belum punya lagu riwayat sebelum sesi target, jadi BL dan SPR tidak terdefinisi.
+  Semua kandidat akan memakai tebakan g (tahap 5).</p>
+{% endif %}

@@ -1,0 +1,47 @@
+# Training / evaluation hyperparameters
+seed: 2025
+device: auto             # auto | cuda | cpu
+lr: 0.001
+batch_size: 512
+max_epochs: 100
+patience: 5              # official epoch_tolerate
+adam_beta2: 0.98         # official AdamOptimizer(beta2=0.98)
+
+lambda_task: 0.9         # lambda in L_PISA (official lbda_task)
+beta_enc: 0.6            # beta, weight of L_Enc (official lbda_auenc)
+gamma_actr: 1.0          # gamma, weight of L_ACTR (official lbda_actrpred)
+lbda_pos: 0.9            # official PISA term BPR(m_s_{l+1}); not in paper Eq.8 (see DECISIONS)
+lbda_ls: 0.4             # official PISA term BPR(m_long) + score term; not in paper Eq.8
+actr_mask_unseen: false  # official: unseen positives keep BL target 0 (not masked)
+
+n_negatives: 10          # K negatives per next session
+neg_alpha:               # popularity exponent for variant P (official)
+  pisa: 0.2
+  reacta: 0.5
+
+n_valid_users: 1000      # official: validation loss on 1000 users
+eval_every: 25           # ranking metrics on validation every n epochs (logging only)
+top_k: 10
+
+# ACT-R-BPR baseline
+bpr:
+  lr: 0.001
+  batch_size: 512          # official
+  max_epochs: 50
+  patience: 3
+
+# Runs for mean +- std (paper: 5; CLAUDE.md default: 3)
+run_seeds: [2025, 2026, 2027]
+
+# Small grid search on validation (paper grid is larger; see docs/DECISIONS.md)
+grid:
+  lr: [0.0005, 0.001]
+  lambda_task: [0.5, 0.9]
+  beta_enc: [0.6, 1.0]
+  gamma_actr: [0.6, 1.0]
+  max_epochs: 100
+
+paths:
+  checkpoints: outputs/checkpoints
+  results: outputs/results
+  traces: outputs/traces

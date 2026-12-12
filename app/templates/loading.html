@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block main %}
+<section class="panel narrow">
+  <div class="notice is-loading" role="status" data-poll="/api/status">
+    <span class="spinner" aria-hidden="true"></span>
+    <div>
+      <p class="notice-title">Memuat data sampel dan checkpoint model</p>
+      <p>Trace akan dihitung setelah model siap. Halaman ini memuat ulang sendiri.</p>
+      <noscript><p><a href="">Muat ulang halaman</a></p></noscript>
+    </div>
+  </div>
+</section>
+{% endblock %}
