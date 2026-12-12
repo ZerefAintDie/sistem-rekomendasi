@@ -1,0 +1,44 @@
+{% set inp = t.input %}
+{% set gt = inp.ground_truth %}
+<h2 id="h-riwayat"><span class="eqno">Tahap 2</span> Riwayat sesi</h2>
+<p class="step-lede">Input model adalah {{ inp.sessions|length }} sesi terakhir sebelum sesi target. Setiap sesi dipotong ke
+  10 lagu pertama. Sesi paling bawah adalah sesi terakhir (s<sub>l−1</sub>), yang dipakai lagi oleh spreading dan
+  partial matching.</p>
+
+<dl class="facts">
+  <div><dt>Sesi user di sampel</dt><dd>{{ inp.user_sessions_total|integer }}</dd></div>
+  <div><dt>Event user</dt><dd>{{ inp.user_events_total|integer }}</dd></div>
+  <div><dt>Event sampel sebelum filter</dt><dd>{{ inp.dataset_events_before_filter|integer }}</dd></div>
+  <div><dt>Event sesudah filter (min. 50 sesi)</dt><dd>{{ inp.dataset_events_after_filter|integer }}</dd></div>
+  <div><dt>User sampel sebelum filter</dt><dd>{{ inp.dataset_users_before_filter|integer }}</dd></div>
+  <div><dt>User sesudah filter</dt><dd>{{ inp.dataset_users_after_filter|integer }}</dd></div>
+</dl>
+
+<div class="toggle-row">
+  <label class="check"><input type="checkbox" data-toggle-class="show-gt" data-target="#sesi-list"> Tandai lagu yang ada di sesi target</label>
+</div>
+
+{% if inp.sessions %}
+<ol class="session-list" id="sesi-list">
+  {% for s in inp.sessions %}
+  <li class="session-row {% if loop.last %}is-last{% endif %}">
+    <div class="session-when">
+      <span class="session-pos">s{{ s.position }}</span>
+      <span class="session-time">{{ s.start_iso }}</span>
+      {% if loop.last %}<span class="tag">sesi terakhir</span>{% endif %}
+    </div>
+    <ul class="chips">
+      {% for tr in s.tracks %}<li class="chip {% if tr in gt %}in-gt{% endif %}"><code class="id">{{ tr }}</code></li>{% endfor %}
+    </ul>
+  </li>
+  {% endfor %}
+</ol>
+{% else %}
+<p class="notice is-empty">Trace ini tidak berisi sesi input.</p>
+{% endif %}
+
+<div class="gt-box">
+  <h3>Sesi target (ground truth, {{ gt|length }} lagu)</h3>
+  <p class="help">Dipakai hanya di tahap Evaluasi. Model tidak melihat daftar ini.</p>
+  <ul class="chips">{% for tr in gt %}<li class="chip in-gt"><code class="id">{{ tr }}</code></li>{% endfor %}</ul>
+</div>

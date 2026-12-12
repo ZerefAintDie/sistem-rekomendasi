@@ -1,0 +1,51 @@
+{% set ev = t.evaluation %}
+<h2 id="h-evaluasi"><span class="eqno">Tahap 7</span> Rekomendasi dan evaluasi</h2>
+<p class="step-lede">Top-{{ ev.k }} dibandingkan dengan sesi target yang sebenarnya. Lagu disebut ulang kalau sudah ada di
+  riwayat latih user, dan baru kalau belum. Angka di bawah hanya untuk satu sesi ini, bukan rata-rata seluruh data test.</p>
+
+<div class="eval-grid">
+  <section class="focal-box" aria-labelledby="h-top">
+    <h3 id="h-top">Top-{{ ev.k }} rekomendasi</h3>
+    {% if ev.top %}
+    <ol class="top-list">
+      {% for r in ev.top %}
+      <li class="{% if r.hit %}is-hit{% endif %}">
+        <code class="id">{{ r.track }}</code>
+        <span class="tag">{{ "ulang" if r.repeat else "baru" }}</span>
+        {% if r.hit %}<span class="hit">cocok dengan sesi target</span>{% endif %}
+        <span class="top-score">{{ r.score|num(3) }}</span>
+      </li>
+      {% endfor %}
+    </ol>
+    {% set hits = ev.top|selectattr("hit")|list|length %}
+    <p class="sum-line">{{ hits }} dari {{ ev.k }} rekomendasi ada di sesi target.</p>
+    {% else %}
+    <p class="notice is-empty">Model tidak menghasilkan rekomendasi untuk sesi ini.</p>
+    {% endif %}
+  </section>
+
+  <section aria-labelledby="h-gt">
+    <h3 id="h-gt">Sesi target ({{ ev.ground_truth|length }} lagu)</h3>
+    <ul class="chips">
+      {% set top_ids = ev.top|map(attribute="track")|list %}
+      {% for g in ev.ground_truth %}
+      <li class="chip {% if g in top_ids %}in-gt{% endif %}"><code class="id">{{ g }}</code>
+        <span class="chip-note">{{ "ulang" if g in ev.ground_truth_repeat else "baru" }}{% if g in top_ids %}, ditebak{% endif %}</span></li>
+      {% endfor %}
+    </ul>
+    <p class="help">{{ ev.ground_truth_repeat|length }} lagu ulang dan {{ ev.ground_truth|length - ev.ground_truth_repeat|length }} lagu baru.</p>
+  </section>
+</div>
+
+<table class="data metric-table">
+  <caption>Metrik untuk sesi ini (persen)</caption>
+  <thead><tr><th scope="col">Metrik</th><th scope="col">Nilai</th><th scope="col">Artinya</th></tr></thead>
+  <tbody>
+  {% for key, val in ev.metrics.items() %}
+    {% set base = key.split("@")[0] %}
+    <tr><th scope="row">{{ METRIC_LABELS.get(key, key) }}</th>
+      <td>{% if "bias" in key and base != "pop_bias" %}{{ val|signed(2) }}{% else %}{{ val|num(2) }}{% endif %}</td>
+      <td>{{ METRIC_HELP.get(base, "") }}{% if val is none %} Tidak terdefinisi karena tidak ada lagu jenis ini di sesi target.{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>

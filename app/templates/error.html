@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block main %}
+<section class="panel narrow">
+  <div class="notice is-error" role="alert">
+    <p class="notice-title">{{ title }}</p>
+    <pre class="pre">{{ message }}</pre>
+  </div>
+  <p><a href="/?user={{ user_id }}">Kembali ke pilihan user</a></p>
+</section>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% import "_charts.html" as ch %}
+{% set nt = t.new_tracks %}
+<h2 id="h-baru"><span class="eqno">Tahap 5</span> Lagu baru: audio, f, lalu g</h2>
+<p class="step-lede">Lagu yang belum pernah didengar user tidak punya BL dan SPR. REACTA menebaknya: embedding audio a<sub>v</sub>
+  dipetakan oleh f ke ruang yang sama dengan m<sub>v</sub>, lalu g membaca [f(a<sub>v</sub>); m<sub>u</sub>] dan
+  mengeluarkan tebakan BL̂ dan SPR̂.</p>
+
+<div class="formula">
+  <p class="formula-line"><span class="f">f(a<sub>v</sub>) = FFN 2 lapis(a<sub>v</sub>), &nbsp;[BL̂<sub>v</sub> ; SPR̂<sub>v</sub>] = g([f(a<sub>v</sub>) ; m<sub>u</sub>])</span><span class="eqref">Bag. 3.3</span></p>
+</div>
+
+{% if nt and nt.tracks %}
+<p class="help">{{ nt.note }}</p>
+<div class="table-wrap">
+<table class="data">
+  <thead><tr>
+    <th scope="col">Lagu</th><th scope="col">Peringkat</th><th scope="col">Norma a<sub>v</sub></th>
+    <th scope="col">cos(f(a<sub>v</sub>), m<sub>v</sub>)</th><th scope="col">BL̂</th><th scope="col">SPR̂</th>
+  </tr></thead>
+  <tbody>
+  {% for r in nt.tracks %}
+    <tr><th scope="row"><code class="id">{{ r.track }}</code></th><td>{{ r.rank|integer }}</td>
+      <td>{{ r.a_v_norm|num(3) if r.a_v_dim else "tidak dipakai" }}</td>
+      <td>{{ r.cos_f_m|num(3) if r.f_a else "tidak dipakai" }}</td>
+      <td class="c-bl">{{ r.bl_hat|num(4) }}</td><td class="c-spr">{{ r.spr_hat|num(4) }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{% set first = nt.tracks[0] %}
+{% if first.f_a %}
+<h3>Rincian lagu <code class="id">{{ first.track }}</code> (lagu baru dengan peringkat tertinggi)</h3>
+<p class="help">a<sub>v</sub> punya {{ first.a_v_dim }} dimensi. Strip di bawah memperlihatkan semua nilainya.</p>
+<div class="vec-stack">
+  {{ ch.vector(first.a_v, "a<sub>v</sub> (embedding audio)", "a-v") }}
+  {{ ch.vector(first.f_a, "f(a<sub>v</sub>)", "f-a") }}
+</div>
+<p class="sum-line">Input g = [f(a<sub>v</sub>); m<sub>u</sub>], norma {{ first.g_input_norm|num(3) }}.
+  Keluaran g: BL̂ = <b class="c-bl">{{ first.bl_hat|num(4) }}</b>, SPR̂ = <b class="c-spr">{{ first.spr_hat|num(4) }}</b>.</p>
+{% if nt.tracks|length > 1 %}
+<details class="full-numbers">
+  <summary>Lihat vektor {{ nt.tracks|length - 1 }} lagu baru lainnya</summary>
+  {% for r in nt.tracks[1:] %}
+  <div class="vec-stack">
+    {{ ch.vector(r.f_a, "f(a<sub>v</sub>) lagu " ~ r.track, "f-a-" ~ loop.index) }}
+  </div>
+  {% endfor %}
+</details>
+{% endif %}
+{% endif %}
+{% else %}
+<p class="notice is-empty">Tidak ada lagu baru di trace ini: semua kandidat teratas sudah pernah didengar user.</p>
+{% endif %}

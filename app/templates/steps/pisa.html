@@ -1,0 +1,99 @@
+{% import "_charts.html" as ch %}
+{% set se = t.session %}
+{% set us = t.user %}
+<h2 id="h-pisa"><span class="eqno">Tahap 4</span> PISA: embedding sesi lalu embedding user</h2>
+<p class="step-lede">Setiap sesi diringkas jadi satu vektor m<sub>s</sub>: rata-rata berbobot embedding lagunya, dengan bobot dari
+  BL, SPR, dan P di dalam sesi itu. Urutan vektor sesi lalu masuk Transformer untuk mendapat selera jangka pendek, dan
+  digabung dengan selera jangka panjang menjadi m<sub>u</sub>.</p>
+
+<h3>4a. Embedding sesi</h3>
+{% if se %}
+<div class="formula">
+  <p class="formula-line"><span class="f">m<sub>s</sub> = Σ<sub>v ∈ s</sub> w<sub>v</sub> m<sub>v</sub></span><span class="eqref">Eq. 4</span></p>
+  <p class="formula-line"><span class="f">w<sub>v</sub> ∝ (w<sub>BL</sub>·BL<sub>v</sub> + w<sub>SPR</sub>·SPR<sub>v</sub> + w<sub>P</sub>·P<sub>v</sub>)<sup>{{ se.flatten|num(2) }}</sup>, &nbsp;Σ w<sub>v</sub> = 1</span><span class="eqref">Eq. 5</span></p>
+  <p class="formula-sub">Bobot komponen {% if is_toy %}diberikan{% else %}hasil latih{% endif %}:
+    w<sub>BL</sub> = <b class="c-bl">{{ se.comp_weights[0]|num(4) }}</b>,
+    w<sub>SPR</sub> = <b class="c-spr">{{ se.comp_weights[1]|num(4) }}</b>,
+    w<sub>P</sub> = <b class="c-p">{{ se.comp_weights[2]|num(4) }}</b>.
+    {% if not is_toy %}Nilai mentah sebelum ReLU: {% for x in se.comp_weights_raw %}{{ x|num(4) }}{% if not loop.last %}; {% endif %}{% endfor %}.{% endif %}
+    Pangkat {{ se.flatten|num(2) }} {% if se.flatten != 1 %}meratakan bobot seperti di kode resmi{% else %}berarti tanpa perataan{% endif %}.</p>
+</div>
+
+<ul class="session-emb">
+  {% for row in se.sessions %}
+  <li>
+    <details {% if loop.last and se.sessions|length <= 3 %}open{% endif %}>
+      <summary><span class="session-pos">s{{ row.position }}</span>
+        <span>{{ row.tracks|length }} lagu, norma m<sub>s</sub> {{ row.m_s_norm|num(3) }}</span>
+        {% if loop.last %}<span class="tag">sesi terakhir</span>{% endif %}</summary>
+      <div class="table-wrap is-plain">
+      <table class="mini wbar-table">
+        <thead><tr><th scope="col">Lagu</th><th scope="col">BL</th><th scope="col">SPR</th><th scope="col">P</th><th scope="col">w<sub>v</sub></th></tr></thead>
+        <tbody>
+        {% for tr in row.tracks %}{% set i = loop.index0 %}
+          <tr><th scope="row"><code class="id">{{ tr }}</code></th>
+            <td>{{ row.bl[i]|num(3) }}</td><td>{{ row.spr[i]|num(3) }}</td><td>{{ row.p[i]|num(3) }}</td>
+            <td class="wcell"><span class="wbar" style="--w: {{ (row.w[i] * 100)|round(1) }}%"></span><span class="wnum">{{ row.w[i]|num(3) }}</span></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {{ ch.vector(row.m_s, "m<sub>s" ~ row.position ~ "</sub>", "ms-" ~ row.position) }}
+    </details>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="notice is-empty">Trace ini tidak memuat embedding sesi.</p>
+{% endif %}
+
+<h3>4b. Embedding user</h3>
+{% if us %}
+<div class="formula">
+  <p class="formula-line"><span class="f">m<sub>u</sub> = β·m<sub>short</sub> + (1 − β)·m<sub>long</sub>{% if us.skip_connection %}, lalu + m<sub>s<sub>l−1</sub></sub> dan dinormalisasi{% endif %}</span><span class="eqref">Eq. 6</span></p>
+  <p class="formula-sub">β = <b class="focal-num">{{ us.beta|num(4) }}</b>, jadi selera jangka pendek menyumbang {{ (us.beta * 100)|num(1) }}% dan jangka panjang {{ ((1 - us.beta) * 100)|num(1) }}%.</p>
+</div>
+
+<div class="att-grid">
+  {% for blk in us.attention_last %}{% set b = loop.index %}
+    {% for h in blk %}
+      {{ ch.attention_bars(h, "Blok " ~ b ~ ", head " ~ loop.index ~ ": perhatian posisi terakhir ke tiap sesi") }}
+    {% endfor %}
+  {% endfor %}
+</div>
+<details class="full-numbers">
+  <summary>Lihat matriks attention lengkap (causal, {{ us.attention[0][0]|length }} × {{ us.attention[0][0]|length }})</summary>
+  <div class="heat-grid">
+  {% for blk in us.attention %}{% set b = loop.index %}{% for h in blk %}
+    {{ ch.heatmap(h, "Blok " ~ b ~ ", head " ~ loop.index) }}
+  {% endfor %}{% endfor %}
+  </div>
+</details>
+
+<div class="vec-stack">
+  {{ ch.vector(us.m_short, "m<sub>short</sub> (keluaran Transformer di posisi terakhir)", "m-short") }}
+  {{ ch.vector(us.m_long, "m<sub>long</sub> (rata-rata berbobot BL dari " ~ us.long_tracks|length ~ " lagu favorit)", "m-long") }}
+  <div class="focal">{{ ch.vector(us.m_u, "m<sub>u</sub> (embedding user, dipakai untuk skor)", "m-u") }}</div>
+</div>
+
+<table class="mini cos-table">
+  <caption>Kemiripan kosinus antar vektor</caption>
+  <tbody>
+    <tr><th scope="row">m<sub>short</sub> vs m<sub>long</sub></th><td>{{ us.cos.m_short_m_long|num(3) }}</td></tr>
+    <tr><th scope="row">m<sub>u</sub> vs m<sub>short</sub></th><td>{{ us.cos.m_u_m_short|num(3) }}</td></tr>
+    <tr><th scope="row">m<sub>u</sub> vs m<sub>long</sub></th><td>{{ us.cos.m_u_m_long|num(3) }}</td></tr>
+    <tr><th scope="row">m<sub>u</sub> vs m<sub>s</sub> sesi terakhir</th><td>{{ us.cos.m_u_m_s_last|num(3) }}</td></tr>
+  </tbody>
+</table>
+
+<details class="full-numbers">
+  <summary>Lihat {{ us.long_tracks|length }} lagu pembentuk m<sub>long</sub></summary>
+  <table class="mini">
+    <thead><tr><th scope="col">Lagu</th><th scope="col">BL</th><th scope="col">Bobot</th></tr></thead>
+    <tbody>{% for x in us.long_tracks %}<tr><th scope="row"><code class="id">{{ x.track }}</code></th><td>{{ x.bl|num(4) }}</td><td>{{ x.weight|num(4) }}</td></tr>{% endfor %}</tbody>
+  </table>
+</details>
+{% else %}
+<p class="notice is-empty">Di contoh hitung tangan tidak ada Transformer. m<sub>u</sub> diberikan langsung sebagai
+  [0,6; 0,3; 0,1] supaya hitungan skor bisa dicek di kertas.</p>
+{% endif %}
