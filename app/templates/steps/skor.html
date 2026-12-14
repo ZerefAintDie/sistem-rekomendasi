@@ -1,56 +1,57 @@
+{% import "_charts.html" as ch %}
+{% set fps = t.fingerprints or {} %}
 {% set sc = t.scores %}
+{% set k = t.evaluation.k %}
 {% set geo = bar_geometry(sc.rows) %}
-<h2 id="h-skor"><span class="eqno">Tahap 6</span> Skor dan ranking</h2>
-<p class="step-lede">Setiap lagu kandidat mendapat satu skor. Untuk lagu riwayat, BL dan SPR diambil dari tahap 3. Untuk lagu
-  baru, keduanya diganti tebakan g dari tahap 5. P di sini adalah kecocokan lagu dengan m<sub>u</sub>.</p>
-
-<div class="formula">
-  <p class="formula-line"><span class="f">r(v) = BL<sub>v</sub> + SPR<sub>v</sub> + P<sub>v</sub>, &nbsp;P<sub>v</sub> = m<sub>u</sub><sup>T</sup> m<sub>v</sub></span><span class="eqref">Eq. 7</span></p>
-  <p class="formula-sub">{{ sc.n_candidates|integer }} kandidat dihitung, {{ sc.n_seen|integer }} di antaranya pernah didengar
-    sebelum sesi target. Tabel menampilkan {{ sc.rows|length }} skor tertinggi.</p>
+<div class="step-head">
+  <p class="kicker">Tahap 6 · Menilai semua lagu</p>
+  <h2 id="h-skor">Skor dan ranking</h2>
+  <p class="lede">Setiap kandidat mendapat satu skor r(v). {{ k }} skor tertinggi menjadi rekomendasi.</p>
 </div>
+
+<div class="formula-card is-plain">
+  <p class="f">r(v) = <span class="c-bl">BL<sub>v</sub></span> + <span class="c-spr">SPR<sub>v</sub></span> + <span class="c-p">P<sub>v</sub></span>, &nbsp; P<sub>v</sub> = m<sub>u</sub><sup>T</sup> m<sub>v</sub></p>
+  <p class="eqref">Eq. 7</p>
+</div>
+<details class="more">
+  <summary>Cara hitung</summary>
+  <p>{{ sc.n_candidates|integer }} kandidat dihitung, {{ sc.n_seen|integer }} di antaranya pernah didengar sebelum sesi target.
+    Untuk lagu riwayat, BL dan SPR diambil dari tahap 3. Untuk lagu baru, keduanya diganti tebakan g dari tahap 5.
+    P di sini adalah kecocokan lagu dengan m<sub>u</sub> dari tahap 4. Daftar menampilkan {{ sc.rows|length }} skor tertinggi.</p>
+</details>
 
 {% if sc.rows %}
-<fieldset class="filter" id="score-filter" hidden>
-  <legend>Tampilkan</legend>
-  <label class="radio"><input type="radio" name="score-filter" value="all" checked> Semua</label>
-  <label class="radio"><input type="radio" name="score-filter" value="riwayat"> BL/SPR dari riwayat</label>
-  <label class="radio"><input type="radio" name="score-filter" value="tebakan g"> BL/SPR tebakan g</label>
-  <p class="field-msg" id="score-filter-msg" aria-live="polite"></p>
-</fieldset>
+<div class="list-tools">
+  <fieldset class="segmented" id="score-filter" hidden>
+    <legend class="sr-only">Tampilkan</legend>
+    <label><input type="radio" name="score-filter" value="all" checked><span>Semua</span></label>
+    <label><input type="radio" name="score-filter" value="riwayat"><span>Dari riwayat</span></label>
+    <label><input type="radio" name="score-filter" value="tebakan g"><span>Tebakan g</span></label>
+  </fieldset>
+  <p class="legend" aria-hidden="true"><span class="key key-bl">BL</span><span class="key key-spr">SPR</span><span class="key key-p">P</span></p>
+</div>
+<p class="muted" id="score-filter-msg" aria-live="polite"></p>
 
-<div class="legend" aria-hidden="true">
-  <span class="key key-bl">BL</span><span class="key key-spr">SPR</span><span class="key key-p">P</span>
-</div>
-<div class="table-wrap score-wrap">
-<table class="data score-table" id="score-table">
-  <thead><tr>
-    <th scope="col">#</th><th scope="col">Lagu</th><th scope="col">Sumber BL/SPR</th>
-    <th scope="col">BL</th><th scope="col">SPR</th><th scope="col">P</th><th scope="col">r(v)</th>
-    <th scope="col" class="col-bar">Komposisi</th><th scope="col">Di sesi target</th>
-  </tr></thead>
-  <tbody>
+<div class="tl-head tl-score" aria-hidden="true"><span>#</span><span>Lagu</span><span>Komposisi skor</span><span>r(v)</span></div>
+<ol class="tracklist score-list" id="score-table">
   {% for r in sc.rows %}
-    <tr data-source="{{ r.source }}" class="{% if r.rank <= t.evaluation.k %}is-top{% endif %}">
-      <td>{{ r.rank }}</td>
-      <th scope="row"><code class="id">{{ r.track }}</code></th>
-      <td class="td-source">{{ r.source }}</td>
-      <td class="c-bl td-bl" data-label="BL">{{ r.bl|num(3) }}</td><td class="c-spr td-spr" data-label="SPR">{{ r.spr|num(3) }}</td><td class="c-p td-p" data-label="P">{{ r.p|num(3) }}</td>
-      <td class="td-score" data-label="r(v)"><b>{{ r.score|num(3) }}</b></td>
-      <td class="col-bar">
-        <svg viewBox="0 0 {{ geo.width }} 14" class="bar" preserveAspectRatio="none" role="img" aria-label="BL {{ r.bl|num(2) }}, SPR {{ r.spr|num(2) }}, P {{ r.p|num(2) }}">
-          {% for part in bar_parts(r, geo.scale, geo.zero, geo.width) %}<rect x="{{ part.x|round(2) }}" y="1" width="{{ part.w|round(2) }}" height="12" class="seg-{{ part.key }}"/>{% endfor %}
-          <line x1="{{ geo.zero|round(2) }}" y1="0" x2="{{ geo.zero|round(2) }}" y2="14" class="zero"/>
-        </svg>
-      </td>
-      <td class="td-hit" data-label="Di sesi target:">{% if r.hit %}<span class="hit">ya</span>{% else %}tidak{% endif %}</td>
-    </tr>
+  <li class="tl-score {% if r.rank <= k %}is-top{% endif %} {% if r.rank == k %}is-cut{% endif %}" data-source="{{ r.source }}">
+    <span class="tl-n">{{ r.rank }}</span>
+    <span class="tl-track">{{ ch.track(r.track, fps) }}
+      <span class="tl-sub">{{ "riwayat" if r.source == "riwayat" else "lagu baru, tebakan g" }}{% if r.hit %} · <span class="mark-gt">✓ ada di target</span>{% endif %}</span></span>
+    <span class="tl-bar">
+      <svg viewBox="0 0 {{ geo.width }} 14" class="bar" preserveAspectRatio="none" role="img" aria-label="BL {{ r.bl|num(3) }}, SPR {{ r.spr|num(3) }}, P {{ r.p|num(3) }}">
+        {% for part in bar_parts(r, geo.scale, geo.zero, geo.width) %}<rect x="{{ part.x|round(2) }}" y="1" width="{{ part.w|round(2) }}" height="12" class="seg-{{ part.key }}"/>{% endfor %}
+        <line x1="{{ geo.zero|round(2) }}" y1="0" x2="{{ geo.zero|round(2) }}" y2="14" class="zero"/>
+      </svg>
+      <span class="bar-nums"><span class="c-bl">{{ r.bl|num(3) }}</span><span class="c-spr">{{ r.spr|num(3) }}</span><span class="c-p">{{ r.p|num(3) }}</span></span>
+    </span>
+    <span class="tl-score-val">{{ r.score|num(3) }}</span>
+  </li>
+  {% if r.rank == k %}<li class="cut-line" aria-hidden="true"><span>Batas top-{{ k }}: di atas garis ini direkomendasikan</span></li>{% endif %}
   {% endfor %}
-  </tbody>
-</table>
-</div>
-<p class="help">Baris dengan teks tebal adalah top-{{ t.evaluation.k }} yang direkomendasikan. Garis tegak di batang
-  komposisi adalah titik nol; bagian di kirinya bernilai negatif.</p>
+</ol>
+<p class="fine">Garis tegak di batang adalah titik nol; bagian di kirinya bernilai negatif.</p>
 {% else %}
-<p class="notice is-empty">Trace ini tidak berisi skor.</p>
+<div class="notice"><p>Trace ini tidak berisi skor.</p></div>
 {% endif %}

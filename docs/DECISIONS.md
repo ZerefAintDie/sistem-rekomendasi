@@ -75,8 +75,9 @@ Satu baris per keputusan: **keputusan**, alasan, sumber. "Resmi" = kode https://
 
 | Keputusan | Alasan | Sumber |
 |---|---|---|
-| UI dibangun sebagai "draft without direction" (ENERGY 1 / RHYTHM 1 / MOTION 1) | DESIGN.md belum ada, Pino belum memberi arah desain; sesi tidak bisa bertanya | CLAUDE.md §8, antislop R-37; alasan visual di docs/UI_NOTES.md |
-| UI memakai `configs/app.yaml` (device cpu, checkpoint reacta_P_seed2025.pt) | GPU dipakai training; trace satu user di CPU ±1,6 detik | pengukuran lokal |
+| UI ditulis ulang mengikuti DESIGN.md dari Pino (gelap, aksen ungu, Inter, ENERGY 2 / RHYTHM 2 / MOTION 2), menggantikan versi "draft without direction" | Pino memberi arah desain 2026-12-14 | DESIGN.md, docs/UI_NOTES.md |
+| Sidik jari lagu dari embedding SVD m<sub>v</sub>: hue = sudut di bidang PCA-2 katalog, 16 sel = z-score rata-rata 16 kelompok dimensi | Pengganti cover tanpa mengarang gambar; lagu mirip punya warna mirip. Hanya tampilan, tidak dipakai model | `src/reacta/explain/fingerprint.py` |
+| UI memakai `configs/app.yaml` (device cpu, checkpoint reacta_U_seed2025.pt) | REACTA-P belum dilatih; trace satu user di CPU ±0,7 detik | pengukuran lokal |
 | Kolom t_k (unix detik) tidak ditampilkan untuk data nyata | t_s − t_k (detik) dan hari sudah memuat informasi yang sama dan muat di layar HP | keputusan tampilan |
 
 ## Rekonstruksi `src/reacta/data/` (2026-12-12)

@@ -1,38 +1,38 @@
 <!doctype html>
-<html lang="id" data-theme="auto">
+<html lang="id">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
   <title>{% block title %}Replikasi REACTA{% endblock %}</title>
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="/static/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/css/app.css">
-  <script>
-    // Apply a saved theme before first paint (avoids a flash of the wrong theme).
-    try { var th = localStorage.getItem("reacta-theme"); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
-  </script>
+  <script>document.documentElement.classList.add("js");</script>
 </head>
 <body class="page-{{ page }}">
   <a class="skip" href="#isi">Lompat ke isi</a>
-  <header class="top">
-    <div class="top-inner">
-      <a class="brand" href="/">Replikasi REACTA</a>
-      <p class="draft-label" title="DESIGN.md belum diisi Pino. Tampilan ini sementara.">Draft tanpa arah desain</p>
-      <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false">
-        <span class="theme-toggle-text">Tema gelap</span>
-      </button>
-    </div>
-  </header>
+  <div class="shell">
+    <aside class="side" aria-label="Navigasi">
+      <a class="brand" href="/">
+        <span class="brand-name">REACTA</span>
+        <span class="brand-sub">Replikasi RecSys 2025</span>
+      </a>
+      {% block stepper %}{% with has_trace=False %}{% include "_stepper.html" %}{% endwith %}{% endblock %}
+      <div class="side-foot">
+        <a class="side-link {% if page == 'toy' %}is-current{% endif %}" href="/contoh#langkah-riwayat"
+           {% if page == 'toy' %}aria-current="page"{% endif %}>Contoh hitung tangan</a>
+        <p class="side-note">Tran dkk., RecSys 2025.
+          <a href="https://github.com/deezer/recsys25-reacta" rel="noopener">Kode resmi</a>.
+          Data: sampel Deezer, lagu hanya berupa ID.</p>
+      </div>
+    </aside>
 
-  {% block stepper %}{% endblock %}
-
-  <main id="isi" tabindex="-1">
-    {% block main %}{% endblock %}
-  </main>
-
-  <footer class="foot">
-    <p>Replikasi tanpa modifikasi dari Tran dkk., <cite>"Beyond the past": Leveraging Audio and Human Memory for Sequential Music Recommendation</cite>, RecSys 2025. Kode resmi:
-      <a href="https://github.com/deezer/recsys25-reacta" rel="noopener">github.com/deezer/recsys25-reacta</a>.
-      Data: sampel dataset Deezer (Zenodo 17154089). Lagu hanya ditampilkan sebagai ID.</p>
-  </footer>
+    <main id="isi" tabindex="-1">
+      {% block main %}{% endblock %}
+    </main>
+  </div>
+  {% block player %}{% endblock %}
   <script src="/static/js/app.js" defer></script>
 </body>
 </html>

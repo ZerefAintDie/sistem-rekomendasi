@@ -1,106 +1,108 @@
 {% extends "base.html" %}
 {% block stepper %}{% with has_trace=False %}{% include "_stepper.html" %}{% endwith %}{% endblock %}
 {% block main %}
-<section class="intro" aria-labelledby="judul">
-  <h1 id="judul">Ikuti satu rekomendasi REACTA dari riwayat sampai skor</h1>
-  <p class="lede">Pilih satu user dari data test. Model REACTA menebak lagu di sesi berikutnya, lalu setiap tahap
-    menampilkan angka antaranya: aktivasi ACT-R, embedding sesi dan user dari PISA, tebakan untuk lagu baru dari audio,
-    skor akhir, dan nilai metriknya untuk sesi itu.</p>
-</section>
+<header class="page-head">
+  <p class="kicker">Tahap 1 dari 7</p>
+  <h1>Pilih satu pendengar, lalu ikuti cara REACTA menebak sesi berikutnya</h1>
+  <p class="lede">Model membaca 30 sesi terakhir user, menghitung skor untuk setiap lagu, lalu memilih 10 teratas.
+    Setiap angka di tahap berikutnya berasal dari model yang sudah dilatih.</p>
+</header>
 
-<div class="home-grid">
-<section class="panel picker" aria-labelledby="judul-pilih" id="pilih">
-  <h2 id="judul-pilih"><span class="eqno">Tahap 1</span> Pilih user dan sesi target</h2>
+{% if error %}
+<div class="notice is-error" role="alert">
+  <p class="notice-title">Trace tidak bisa dibuka</p>
+  <p>{{ error }}</p>
+</div>
+{% endif %}
 
-  {% if error %}
-  <div class="notice is-error" role="alert">
-    <p class="notice-title">Tidak bisa membuka trace</p>
-    <p>{{ error }}</p>
+{% if status.state == "loading" %}
+<div class="notice is-loading" role="status" data-poll="/api/status">
+  <span class="spinner" aria-hidden="true"></span>
+  <div>
+    <p class="notice-title">Memuat data sampel dan checkpoint model</p>
+    <p>Halaman ini terbuka sendiri setelah selesai, biasanya kurang dari satu menit.</p>
+    <noscript><p><a href="/">Muat ulang halaman</a></p></noscript>
   </div>
-  {% endif %}
+</div>
 
-  {% if status.state == "loading" %}
-  <div class="notice is-loading" role="status" id="status-loading" data-poll="/api/status">
-    <span class="spinner" aria-hidden="true"></span>
-    <div>
-      <p class="notice-title">Memuat data sampel dan checkpoint model</p>
-      <p>Halaman ini akan terbuka sendiri setelah selesai. Biasanya kurang dari satu menit.</p>
-      <noscript><p><a href="/">Muat ulang halaman</a></p></noscript>
-    </div>
-  </div>
+{% elif status.state == "no_data" %}
+<div class="notice is-error" role="alert">
+  <p class="notice-title">{{ status.message }}</p>
+  <p>{{ status.detail }}</p>
+  <p>Contoh hitung tangan tetap bisa dibuka karena tidak butuh data. <a href="/contoh#langkah-riwayat">Buka contoh</a></p>
+</div>
 
-  {% elif status.state == "no_data" %}
-  <div class="notice is-error" role="alert">
-    <p class="notice-title">{{ status.message }}</p>
-    <p>{{ status.detail }}</p>
-    <p>Contoh hitung tangan tetap bisa dibuka karena tidak butuh data.</p>
-  </div>
+{% elif status.state == "no_model" %}
+<div class="notice" role="status">
+  <p class="notice-title">{{ status.message }}</p>
+  <p>{{ status.detail }}</p>
+  <p>Sampel sudah siap ({{ status.info.users|integer }} user test). Setelah model dilatih, jalankan ulang
+    <code>python scripts/run_app.py</code>.</p>
+</div>
 
-  {% elif status.state == "no_model" %}
-  <div class="notice is-empty" role="status">
-    <p class="notice-title">{{ status.message }}</p>
-    <p>{{ status.detail }}</p>
-    <p>Sampel sudah siap ({{ status.info.users|integer }} user test). Setelah model dilatih, jalankan ulang
-      <code>python scripts/run_app.py</code>.</p>
-  </div>
+{% elif status.state == "error" %}
+<div class="notice is-error" role="alert">
+  <p class="notice-title">{{ status.message }}</p>
+  <details class="more"><summary>Lihat pesan error</summary><pre class="pre">{{ status.detail }}</pre></details>
+</div>
 
-  {% elif status.state == "error" %}
-  <div class="notice is-error" role="alert">
-    <p class="notice-title">{{ status.message }}</p>
-    <details><summary>Lihat pesan error</summary><pre class="pre">{{ status.detail }}</pre></details>
-  </div>
-
-  {% else %}
-  <p class="model-line">Model: <strong>{{ status.model_name }}</strong> dari <code>{{ status.checkpoint }}</code>.
-    {{ status.info.users|integer }} user test, {{ status.info.n_items|integer }} lagu kandidat.</p>
-
+{% else %}
+<section class="picker" aria-labelledby="judul-cari">
+  <h2 id="judul-cari" class="sr-only">Cari user</h2>
   <form class="pick-form" action="/lihat" method="get" id="pick-form" novalidate>
-    <div class="field">
+    <div class="field field-user">
       <label for="user">ID user</label>
       <input id="user" name="user" type="text" inputmode="numeric" autocomplete="off" required
-             list="user-list" value="{{ user_id if user_id is not none else '' }}"
-             aria-describedby="user-help user-msg" data-users="/api/users">
+             list="user-list" placeholder="Ketik awal ID, misalnya {{ users.users[0].user_id if users.users else '' }}"
+             value="{{ user_id if user_id is not none else '' }}"
+             aria-describedby="user-msg" data-users="/api/users">
       <datalist id="user-list">
         {% for u in users.users %}<option value="{{ u.user_id }}">{{ u.n_sessions }} sesi</option>{% endfor %}
       </datalist>
-      <p class="help" id="user-help">Ketik awal ID untuk mencari. Hanya user dengan minimal 50 sesi yang ada di sampel.</p>
       <p class="field-msg" id="user-msg" aria-live="polite"></p>
     </div>
-
-    <div class="field">
-      <label for="sesi">Sesi target</label>
-      <select id="sesi" name="sesi" aria-describedby="sesi-help sesi-msg" data-targets="/api/users/{id}/targets">
+    <div class="field field-sesi">
+      <label for="sesi">Sesi yang ditebak</label>
+      <select id="sesi" name="sesi" aria-describedby="sesi-msg" data-targets="/api/users/{id}/targets">
         <option value="">Sesi test terakhir</option>
       </select>
-      <p class="help" id="sesi-help">Setiap user punya 10 sesi test. Model melihat 30 sesi sebelumnya.</p>
       <p class="field-msg" id="sesi-msg" aria-live="polite"></p>
     </div>
-
-    <button type="submit" class="btn-primary" id="pick-submit">Hitung trace user ini</button>
-    <p class="field-msg" id="submit-msg" role="status" aria-live="polite"></p>
+    <button type="submit" class="btn btn-primary" id="pick-submit">Lihat proses rekomendasi</button>
+    <p class="field-msg field-submit" id="submit-msg" role="status" aria-live="polite"></p>
   </form>
-
-  <details class="user-table">
-    <summary>Lihat daftar {{ users.users|length }} user pertama</summary>
-    {% if users.users %}
-    <ul class="user-list">
-      {% for u in users.users %}
-      <li><a href="/lihat?user={{ u.user_id }}"><code class="id">{{ u.user_id }}</code></a>
-        <span>{{ u.n_sessions }} sesi</span></li>
-      {% endfor %}
-    </ul>
-    {% else %}
-    <p>Belum ada user test di sampel. Jalankan scripts/03_preprocess.py.</p>
-    {% endif %}
-  </details>
-  {% endif %}
+  <p class="model-line">{{ status.model_name }} · <code>{{ status.checkpoint }}</code> ·
+    {{ status.info.users|integer }} user test · {{ status.info.n_items|integer }} lagu kandidat</p>
 </section>
 
-<aside class="panel toy" aria-labelledby="judul-contoh">
-  <h2 id="judul-contoh">Contoh hitung tangan</h2>
-  <p>Empat lagu (A, B, C, D) dan tiga sesi dari slide presentasi kelompok. Bobot dan m<sub>u</sub> diberikan,
-    bukan dilatih, jadi setiap angka bisa dicocokkan dengan hitungan di kertas.</p>
-  <a class="btn-secondary" href="/contoh#langkah-riwayat">Buka contoh 4 lagu</a>
-</aside>
-</div>
+<section class="users" aria-labelledby="judul-user">
+  <div class="section-head">
+    <h2 id="judul-user">User di data test</h2>
+    <p class="muted">Diurutkan menurut ID. Setiap user punya 10 sesi test yang bisa ditebak.</p>
+  </div>
+  {% if users.users %}
+  <ul class="user-grid" id="user-grid" data-batch="24">
+    {% for u in users.users %}
+    <li><a class="user-card" href="/lihat?user={{ u.user_id }}">
+      <span class="user-id">{{ u.user_id }}</span>
+      <span class="user-meta">{{ u.n_sessions|integer }} sesi di sampel</span>
+    </a></li>
+    {% endfor %}
+  </ul>
+  <button type="button" class="btn btn-quiet" id="more-users" hidden>Tampilkan user lain</button>
+  <p class="muted" id="more-users-msg" aria-live="polite"></p>
+  {% else %}
+  <div class="notice"><p>Belum ada user test di sampel. Jalankan <code>scripts/03_preprocess.py</code>.</p></div>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="toy-card" aria-labelledby="judul-contoh">
+  <div>
+    <h2 id="judul-contoh">Contoh hitung tangan</h2>
+    <p>Empat lagu A, B, C, D dan tiga sesi dari slide presentasi kelompok. Bobot dan m<sub>u</sub> diberikan, bukan dilatih,
+      jadi setiap angka bisa dicocokkan dengan hitungan di kertas.</p>
+  </div>
+  <a class="btn btn-secondary" href="/contoh#langkah-riwayat">Buka contoh 4 lagu</a>
+</section>
 {% endblock %}

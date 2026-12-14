@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 
 from reacta.config import Config, load_config, resolve
+from reacta.explain.fingerprint import build_index, fingerprints_for
 
 READY, LOADING, NO_DATA, NO_MODEL, FAILED = "ready", "loading", "no_data", "no_model", "error"
 
@@ -42,7 +43,7 @@ class TraceService:
         self.status = Status()
         self._lock = threading.Lock()
         self._cache: OrderedDict = OrderedDict()
-        self.bundle = self.tracer = None
+        self.bundle = self.tracer = self.fp_index = None
         self._user_index: dict = {}
         self._users: list = []
 
@@ -80,6 +81,7 @@ class TraceService:
             return
         self.bundle = load_bundle(processed)
         self._index_users()
+        self.fp_index = build_index(self.bundle.embeddings["track_ids"], self.bundle.embeddings["svd"])
         ck_path = self.checkpoint_path()
         if not ck_path.exists():
             self.status = Status(NO_MODEL, "Model REACTA belum dilatih.",
@@ -161,6 +163,7 @@ class TraceService:
             tr = self.tracer.trace(u, match[0]["end"], top_n=int(self.cfg.top_n),
                                    n_actr=int(self.cfg.get("n_actr", 30)),
                                    n_new=int(self.cfg.get("n_new", 10))).to_dict()
+            tr["fingerprints"] = fingerprints_for(self.fp_index, tr)
             self._cache[key] = tr
             while len(self._cache) > int(self.cfg.get("trace_cache", 64)):
                 self._cache.popitem(last=False)
@@ -169,4 +172,6 @@ class TraceService:
     @staticmethod
     def toy() -> dict:
         from reacta.explain.toy_example import toy_trace
-        return toy_trace().to_dict()
+        tr = toy_trace().to_dict()
+        tr["fingerprints"] = {}   # toy tracks (A, B, C, D) have no SVD embedding: shown as letters
+        return tr

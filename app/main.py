@@ -10,6 +10,7 @@ if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
 from fastapi import FastAPI  # noqa: E402
+from fastapi.middleware.gzip import GZipMiddleware  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 from fastapi.templating import Jinja2Templates  # noqa: E402
 
@@ -31,6 +32,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Replikasi REACTA", lifespan=lifespan)
+app.add_middleware(GZipMiddleware, minimum_size=2048)   # trace pages carry every vector value as text
 app.mount("/static", StaticFiles(directory=str(APP_DIR / "static")), name="static")
 
 from app.routes import router  # noqa: E402

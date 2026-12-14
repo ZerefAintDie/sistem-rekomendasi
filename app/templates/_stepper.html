@@ -1,4 +1,4 @@
-{# Seven steps in model order. On pages without a trace only step 1 is a link. #}
+{# Seven steps in model order. Without a trace only step 1 is a link; the rest show what comes next. #}
 <nav class="stepper" aria-label="Tahap proses model">
   <ol>
   {% for key, label in steps %}
@@ -12,7 +12,7 @@
       <a class="step" href="#langkah-{{ key }}" data-step="{{ key }}">
         <span class="step-n">{{ n }}</span><span class="step-label">{{ label }}</span></a>
     {% else %}
-      <span class="step is-locked"><span class="step-n">{{ n }}</span><span class="step-label">{{ label }}</span></span>
+      <span class="step is-locked" title="Terbuka setelah user dipilih"><span class="step-n">{{ n }}</span><span class="step-label">{{ label }}</span></span>
     {% endif %}
     </li>
   {% endfor %}

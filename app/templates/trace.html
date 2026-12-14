@@ -1,70 +1,78 @@
 {% extends "base.html" %}
+{% import "_charts.html" as ch %}
 {% block title %}{% set inp = t.input %}{% if is_toy %}Contoh hitung tangan{% else %}User {{ inp.user_id }}, sesi {{ inp.target_session_id }}{% endif %} · Replikasi REACTA{% endblock %}
 {% block stepper %}{% set inp = t.input %}
   {% with has_trace=True, current="", pick_href=("/" if is_toy else "/?user=" ~ inp.user_id) %}{% include "_stepper.html" %}{% endwith %}
 {% endblock %}
-{% block main %}{% set inp = t.input %}
-<header class="trace-head">
-  {% if is_toy %}
-  <p class="source-tag is-toy">Contoh hitung tangan, bukan keluaran model terlatih</p>
-  <h1>Contoh 4 lagu dari slide</h1>
-  {% else %}
-  <p class="source-tag">Keluaran {{ t.model_name }} ({{ t.checkpoint }})</p>
-  <h1>User <code class="id">{{ inp.user_id }}</code>, sesi target <code class="id">{{ inp.target_session_id }}</code></h1>
-  {% endif %}
-  <p class="trace-meta">Sesi target dimulai {{ inp.target_iso }}. Model melihat {{ inp.sessions|length }} sesi sebelumnya
-    dan memberi skor ke {{ t.scores.n_candidates|integer }} lagu.</p>
-  <div class="trace-actions">
-    {% if not is_toy and targets %}
-    <form action="/lihat" method="get" class="inline-form">
-      <input type="hidden" name="user" value="{{ inp.user_id }}">
-      <label for="ganti-sesi">Sesi target lain</label>
-      <select id="ganti-sesi" name="sesi">
-        {% for s in targets %}
-        <option value="{{ s.session_id }}" {% if s.session_id == inp.target_session_id %}selected{% endif %}>{{ s.session_id }} ({{ s.time }})</option>
-        {% endfor %}
-      </select>
-      <button type="submit" class="btn-secondary">Buka sesi ini</button>
-    </form>
-    {% endif %}
-    <a class="btn-link" href="{{ json_url }}" download>Unduh trace (JSON)</a>
+{% block main %}{% set inp = t.input %}{% set fps = t.fingerprints or {} %}
+{% set last = inp.sessions[-1].tracks if inp.sessions else [] %}
+<header class="hero">
+  <div class="hero-cover" aria-hidden="true">
+    {% for tr in last[:9] %}{{ ch.fp(tr, fps, "fp-cover") }}{% endfor %}
   </div>
-  {% if t.notes %}
-  <details class="notes">
-    <summary>Catatan perhitungan ({{ t.notes|length }})</summary>
-    <ul>{% for n in t.notes %}<li>{{ n }}</li>{% endfor %}</ul>
-  </details>
-  {% endif %}
+  <div class="hero-text">
+    {% if is_toy %}
+    <p class="kicker">Contoh hitung tangan, bukan keluaran model terlatih</p>
+    <h1>Contoh 4 lagu dari slide</h1>
+    {% else %}
+    <p class="kicker">{{ t.model_name }} · <code>{{ t.checkpoint }}</code></p>
+    <h1>User <span class="id">{{ inp.user_id }}</span></h1>
+    {% endif %}
+    <p class="hero-meta">Sesi target {% if not is_toy %}<span class="id">{{ inp.target_session_id }}</span>, {% endif %}{{ inp.target_iso }}
+      · {{ inp.sessions|length }} sesi dibaca · {{ t.scores.n_candidates|integer }} lagu diberi skor</p>
+    <div class="hero-actions">
+      {% if not is_toy and targets %}
+      <form action="/lihat" method="get" class="inline-form">
+        <input type="hidden" name="user" value="{{ inp.user_id }}">
+        <label for="ganti-sesi">Sesi target</label>
+        <select id="ganti-sesi" name="sesi">
+          {% for s in targets %}
+          <option value="{{ s.session_id }}" {% if s.session_id == inp.target_session_id %}selected{% endif %}>{{ s.session_id }} ({{ s.time }})</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-secondary">Buka sesi ini</button>
+      </form>
+      {% endif %}
+      <a class="btn btn-quiet" href="{{ json_url }}" download>Unduh trace (JSON)</a>
+    </div>
+    {% if not is_toy %}<p class="fine">Kotak berwarna di kiri adalah sidik jari lagu di sesi terakhir user, digambar dari embedding m<sub>v</sub>. Bukan cover album.</p>{% endif %}
+  </div>
 </header>
+{% if t.notes %}
+<details class="more notes">
+  <summary>Catatan perhitungan ({{ t.notes|length }})</summary>
+  <ul>{% for n in t.notes %}<li>{{ n }}</li>{% endfor %}</ul>
+</details>
+{% endif %}
 
 {% set keys = steps|map('first')|list %}
 {% macro stepnav(key) %}
   {% set i = keys.index(key) %}
   <nav class="step-nav" aria-label="Pindah tahap">
-    {% if i > 1 %}<a class="btn-secondary" href="#langkah-{{ keys[i-1] }}" data-step="{{ keys[i-1] }}">Kembali: {{ steps[i-1][1] }}</a>
-    {% else %}<a class="btn-secondary" href="{{ '/' if is_toy else '/?user=' ~ inp.user_id }}">Kembali: Pilih user</a>{% endif %}
-    {% if i < keys|length - 1 %}<a class="btn-primary" href="#langkah-{{ keys[i+1] }}" data-step="{{ keys[i+1] }}">Lanjut: {{ steps[i+1][1] }}</a>{% endif %}
+    {% if i > 1 %}<a class="btn btn-secondary" href="#langkah-{{ keys[i-1] }}">Kembali: {{ steps[i-1][1] }}</a>
+    {% else %}<a class="btn btn-secondary" href="{{ '/' if is_toy else '/?user=' ~ inp.user_id }}">Kembali: Pilih user</a>{% endif %}
+    {% if i < keys|length - 1 %}<a class="btn btn-primary" href="#langkah-{{ keys[i+1] }}">Lanjut: {{ steps[i+1][1] }}</a>{% endif %}
   </nav>
 {% endmacro %}
 
 <div class="steps" id="steps">
-  <section class="step-panel" id="langkah-riwayat" aria-labelledby="h-riwayat">
-    {% include "steps/riwayat.html" %}{{ stepnav("riwayat") }}
+  {% for key in keys[1:] %}
+  <section class="step-panel" id="langkah-{{ key }}" aria-labelledby="h-{{ key }}" data-label="{{ steps[loop.index][1] }}" data-n="{{ loop.index + 1 }}">
+    {% include "steps/" ~ key ~ ".html" %}{{ stepnav(key) }}
   </section>
-  <section class="step-panel" id="langkah-actr" aria-labelledby="h-actr">
-    {% include "steps/actr.html" %}{{ stepnav("actr") }}
-  </section>
-  <section class="step-panel" id="langkah-pisa" aria-labelledby="h-pisa">
-    {% include "steps/pisa.html" %}{{ stepnav("pisa") }}
-  </section>
-  <section class="step-panel" id="langkah-baru" aria-labelledby="h-baru">
-    {% include "steps/baru.html" %}{{ stepnav("baru") }}
-  </section>
-  <section class="step-panel" id="langkah-skor" aria-labelledby="h-skor">
-    {% include "steps/skor.html" %}{{ stepnav("skor") }}
-  </section>
-  <section class="step-panel" id="langkah-evaluasi" aria-labelledby="h-evaluasi">
-    {% include "steps/evaluasi.html" %}{{ stepnav("evaluasi") }}
-  </section>
+  {% endfor %}
 </div>
+{% endblock %}
+
+{% block player %}{% set inp = t.input %}
+<nav class="player" id="player" aria-label="Pindah tahap" hidden>
+  <a class="player-btn" id="player-prev" href="{{ '/' if is_toy else '/?user=' ~ inp.user_id }}">
+    <span aria-hidden="true">⏮</span><span class="player-btn-text">Sebelumnya</span></a>
+  <div class="player-now">
+    <p class="player-label"><span id="player-n">2</span> / 7 · <span id="player-name">Riwayat sesi</span></p>
+    <div class="player-track" aria-hidden="true">{% for key, label in steps %}<span class="player-seg" data-seg="{{ key }}"></span>{% endfor %}</div>
+  </div>
+  <a class="player-btn" id="player-next" href="#langkah-actr">
+    <span class="player-btn-text">Berikutnya</span><span aria-hidden="true">⏭</span></a>
+</nav>
 {% endblock %}

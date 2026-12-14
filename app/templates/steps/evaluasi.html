@@ -1,51 +1,83 @@
+{% import "_charts.html" as ch %}
+{% set fps = t.fingerprints or {} %}
 {% set ev = t.evaluation %}
-<h2 id="h-evaluasi"><span class="eqno">Tahap 7</span> Rekomendasi dan evaluasi</h2>
-<p class="step-lede">Top-{{ ev.k }} dibandingkan dengan sesi target yang sebenarnya. Lagu disebut ulang kalau sudah ada di
-  riwayat latih user, dan baru kalau belum. Angka di bawah hanya untuk satu sesi ini, bukan rata-rata seluruh data test.</p>
+{% set hits = ev.top|selectattr("hit")|list|length %}
+{% set top_ids = ev.top|map(attribute="track")|list %}
+<div class="step-head">
+  <p class="kicker">Tahap 7 · Hasil</p>
+  <h2 id="h-evaluasi">Rekomendasi dan evaluasi</h2>
+  <p class="lede">Top-{{ ev.k }} dibandingkan dengan sesi target yang sebenarnya. Angka di sini hanya untuk satu sesi ini.</p>
+</div>
 
-<div class="eval-grid">
-  <section class="focal-box" aria-labelledby="h-top">
-    <h3 id="h-top">Top-{{ ev.k }} rekomendasi</h3>
+<div class="split split-eval">
+  <section class="card" aria-labelledby="h-top">
+    <div class="card-head">
+      <h3 id="h-top">Rekomendasi</h3>
+      <p class="score-pill">{{ hits }} dari {{ ev.k }} tepat</p>
+    </div>
     {% if ev.top %}
-    <ol class="top-list">
+    <ol class="tracklist top-list">
       {% for r in ev.top %}
-      <li class="{% if r.hit %}is-hit{% endif %}">
-        <code class="id">{{ r.track }}</code>
+      <li class="tl-top {% if r.hit %}is-hit{% endif %}">
+        <span class="tl-n">{{ r.rank }}</span>
+        <span class="tl-track">{{ ch.track(r.track, fps, "fp-md") }}</span>
         <span class="tag">{{ "ulang" if r.repeat else "baru" }}</span>
-        {% if r.hit %}<span class="hit">cocok dengan sesi target</span>{% endif %}
-        <span class="top-score">{{ r.score|num(3) }}</span>
+        <span class="hit-mark">{% if r.hit %}✓ ada di target{% endif %}</span>
       </li>
       {% endfor %}
     </ol>
-    {% set hits = ev.top|selectattr("hit")|list|length %}
-    <p class="sum-line">{{ hits }} dari {{ ev.k }} rekomendasi ada di sesi target.</p>
     {% else %}
-    <p class="notice is-empty">Model tidak menghasilkan rekomendasi untuk sesi ini.</p>
+    <div class="notice"><p>Model tidak menghasilkan rekomendasi untuk sesi ini.</p></div>
     {% endif %}
   </section>
 
-  <section aria-labelledby="h-gt">
-    <h3 id="h-gt">Sesi target ({{ ev.ground_truth|length }} lagu)</h3>
-    <ul class="chips">
-      {% set top_ids = ev.top|map(attribute="track")|list %}
+  <section class="card card-target" aria-labelledby="h-gt-eval">
+    <div class="card-head"><h3 id="h-gt-eval">Sesi target</h3>
+      <p class="muted">{{ ev.ground_truth_repeat|length }} ulang, {{ ev.ground_truth|length - ev.ground_truth_repeat|length }} baru</p></div>
+    <ol class="tracklist compact">
       {% for g in ev.ground_truth %}
-      <li class="chip {% if g in top_ids %}in-gt{% endif %}"><code class="id">{{ g }}</code>
-        <span class="chip-note">{{ "ulang" if g in ev.ground_truth_repeat else "baru" }}{% if g in top_ids %}, ditebak{% endif %}</span></li>
+      <li class="{% if g in top_ids %}is-hit{% endif %}"><span class="tl-n">{{ loop.index }}</span>{{ ch.track(g, fps) }}
+        <span class="tag">{{ "ulang" if g in ev.ground_truth_repeat else "baru" }}</span>
+        {% if g in top_ids %}<span class="hit-mark">✓ ditebak</span>{% endif %}</li>
       {% endfor %}
-    </ul>
-    <p class="help">{{ ev.ground_truth_repeat|length }} lagu ulang dan {{ ev.ground_truth|length - ev.ground_truth_repeat|length }} lagu baru.</p>
+    </ol>
   </section>
 </div>
 
-<table class="data metric-table">
-  <caption>Metrik untuk sesi ini (persen)</caption>
-  <thead><tr><th scope="col">Metrik</th><th scope="col">Nilai</th><th scope="col">Artinya</th></tr></thead>
-  <tbody>
-  {% for key, val in ev.metrics.items() %}
-    {% set base = key.split("@")[0] %}
-    <tr><th scope="row">{{ METRIC_LABELS.get(key, key) }}</th>
-      <td>{% if "bias" in key and base != "pop_bias" %}{{ val|signed(2) }}{% else %}{{ val|num(2) }}{% endif %}</td>
-      <td>{{ METRIC_HELP.get(base, "") }}{% if val is none %} Tidak terdefinisi karena tidak ada lagu jenis ini di sesi target.{% endif %}</td></tr>
+<section aria-labelledby="h-metrik">
+  <div class="section-head">
+    <h3 id="h-metrik">Metrik sesi ini{% if not is_toy %} (persen){% endif %}</h3>
+    <p class="muted">Lagu disebut ulang kalau sudah ada di riwayat latih user, dan baru kalau belum.</p>
+  </div>
+  {% set shown = [] %}
+  <div class="metric-groups">
+  {% for title, keys in METRIC_GROUPS %}
+    {% set present = keys|select("in", ev.metrics)|list %}
+    {% if present %}
+    <div class="metric-group">
+      <p class="metric-group-title">{{ title }}</p>
+      {% for key in present %}{% set val = ev.metrics[key] %}{% set _ = shown.append(key) %}
+      <div class="metric">
+        <p class="metric-val">{% if val is none %}tidak ada{% elif key == "rep_bias" %}{{ val|signed(2) }}{% else %}{{ val|num(2) }}{% endif %}</p>
+        <p class="metric-name">{{ METRIC_LABELS.get(key, key) }}</p>
+        <p class="metric-help">{{ METRIC_HELP.get(key, "") }}{% if val is none %} Tidak terdefinisi karena tidak ada lagu jenis ini di sesi target.{% endif %}</p>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
   {% endfor %}
-  </tbody>
-</table>
+  {% set rest = ev.metrics.keys()|reject("in", shown)|list %}
+  {% if rest %}
+    <div class="metric-group">
+      <p class="metric-group-title">Contoh hitung tangan</p>
+      {% for key in rest %}{% set val = ev.metrics[key] %}{% set base = key.split("@")[0] %}
+      <div class="metric">
+        <p class="metric-val">{% if val is none %}tidak ada{% elif "bias" in key %}{{ val|signed(2) }}{% else %}{{ val|num(3) }}{% endif %}</p>
+        <p class="metric-name">{{ METRIC_LABELS.get(key, key) }}</p>
+        <p class="metric-help">{{ METRIC_HELP.get(base, "") }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+  </div>
+</section>
