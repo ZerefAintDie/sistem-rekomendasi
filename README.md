@@ -1,0 +1,142 @@
+# Replikasi REACTA + UI proses model
+
+Replikasi model **REACTA** dari paper:
+
+> Tran, Sguerra, Meseguer-Brocal, Briand, Moussallam. *"Beyond the past": Leveraging Audio and Human Memory for
+> Sequential Music Recommendation.* RecSys '25, hlm. 509–514.
+> Kode dan data resmi: https://github.com/deezer/recsys25-reacta
+
+Project ini melatih dan mengevaluasi REACTA beserta baseline-nya (ACT-R-Repeat, ACT-R-BPR, PISA-U/P) pada **sampel
+±2 % user** dataset Deezer. Ada juga aplikasi web untuk memilih user dan melihat setiap langkah perhitungan model,
+mulai dari riwayat sesi sampai skor dan evaluasi.
+
+Hasil lengkap dan perbedaannya dengan paper ada di [docs/RESULTS.md](docs/RESULTS.md). Semua keputusan yang tidak
+tertulis di paper dicatat di [docs/DECISIONS.md](docs/DECISIONS.md).
+
+## Isi folder
+
+| Folder | Isi |
+|---|---|
+| `src/reacta/` | Kode inti: data, ACT-R, model (PISA, REACTA, baseline), training, evaluasi, trace |
+| `scripts/` | Titik masuk, dijalankan berurutan `01` sampai `06`, lalu `run_app.py` |
+| `configs/` | Semua path dan hyperparameter (`data.yaml`, `model.yaml`, `train.yaml`, `app.yaml`) |
+| `app/` | Aplikasi web (FastAPI + Jinja2, CSS/JS sendiri) |
+| `tests/` | Test, termasuk contoh hitung tangan dari presentasi (`test_toy_example.py`) |
+| `docs/` | Skema data, keputusan, hasil, catatan UI |
+| `data/`, `outputs/` | Data dan hasil training. **Tidak masuk git** (lihat bagian berikut) |
+
+## 1. Instalasi
+
+Butuh Python 3.10 atau lebih baru (dikembangkan dengan 3.12).
+
+```bash
+python -m venv .venv
+# Windows:      .venv\Scripts\activate
+# Linux/macOS:  source .venv/bin/activate
+pip install -r requirements.txt
+pytest -q
+```
+
+`requirements.txt` memasang `torch` versi default. Untuk training di GPU, pasang `torch` versi CUDA sesuai petunjuk
+di pytorch.org. Aplikasi web cukup memakai CPU.
+
+## 2. Mendapatkan data
+
+Ada dua jalan. Pilih salah satu.
+
+### Jalan A: pakai paket data yang sudah diproses (paling cepat)
+
+File `reacta_data.tar` (±1,8 GB, tidak ada di git, minta ke pemilik repo) berisi `data/sample`, `data/processed`,
+`outputs/checkpoints` (semua model sudah terlatih), dan `outputs/results`. Ekstrak di folder project:
+
+```bash
+tar -xf reacta_data.tar
+```
+
+Setelah ini langsung ke **langkah 5 (aplikasi web)**. Langkah 3 dan 4 hanya perlu kalau ingin mengulang training.
+
+### Jalan B: dari arsip asli
+
+1. Unduh `deezer-recsys25.tar.gz` (±9,8 GB) dari Zenodo (record 17154089) ke `data/raw/`.
+2. Jalankan:
+
+```bash
+python scripts/01_inspect_archive.py      # daftar isi arsip + skema Parquet -> docs/DATA_SCHEMA.md
+python scripts/02_extract_sample.py       # sampel user -> data/sample/ + manifest.json
+python scripts/03_preprocess.py           # sesi, urutan, split, matriks C, popularitas -> data/processed/
+```
+
+Arsip dibaca secara streaming, tidak diekstrak utuh. Aturan sampling ada di `configs/data.yaml`: user dipilih dengan
+`hash(user_id) % 1000 < 20`, lalu disaring yang punya minimal 50 sesi.
+
+## 3. Training (butuh GPU)
+
+Training penuh dijalankan di GPU 32 GB. Di CPU bisa jalan, tetapi sangat lama.
+
+Satu model:
+
+```bash
+python scripts/04_train.py --model pisa --variant P --grid          # grid PISA: lr dan λ terbaik
+python scripts/04_train.py --model reacta --variant P --grid        # grid REACTA: β dan γ, memakai lr/λ dari grid PISA
+python scripts/04_train.py --model reacta --variant P --seed 2025   # training final dengan parameter grid terbaik
+```
+
+Hasil grid tersimpan di `outputs/results/grid_<model>_<varian>.json` dan otomatis dipakai training final
+(`--no-grid-params` untuk memakai nilai `train.yaml` saja).
+
+`--model` bisa `pisa`, `reacta`, atau `actr_bpr`; `--variant` bisa `U` atau `P`. Checkpoint tersimpan di
+`outputs/checkpoints/`, log di `outputs/logs/` kalau output diarahkan ke sana.
+
+Semua model sekaligus (Linux):
+
+```bash
+bash scripts/run_experiments.sh
+```
+
+Script ini menjalankan tiga rantai training **paralel** di satu GPU. Di GPU 32 GB, cara ini kehabisan memori pada
+REACTA-P. Kalau itu terjadi, jalankan model yang gagal satu per satu dengan perintah `04_train.py` di atas.
+
+## 4. Evaluasi
+
+```bash
+python scripts/05_evaluate.py
+```
+
+Mengevaluasi semua checkpoint di data test dan menulis `docs/RESULTS.md`. Isi `docs/RESULTS_NOTES.md` ditempel otomatis
+di akhirnya.
+
+## 5. Aplikasi web
+
+```bash
+python scripts/run_app.py               # buka http://127.0.0.1:8000
+python scripts/run_app.py --port 8010   # kalau port 8000 sedang dipakai
+```
+
+Aplikasi butuh `data/processed/` dan checkpoint di `configs/app.yaml` (default `reacta_P_seed2025.pt`). Model dan data
+dimuat sekali saat aplikasi mulai. Selama proses itu halaman menampilkan status memuat. Kalau checkpoint belum ada,
+halaman menampilkan pesan bahwa model belum dilatih.
+
+Alur di aplikasi: **Pilih user → Riwayat sesi → Komponen ACT-R → PISA → Lagu baru (audio → f → g) → Skor & ranking →
+Evaluasi**. Ada juga contoh hitung tangan 4 lagu (A, B, C, D) yang angkanya sama dengan slide presentasi.
+
+Lagu dan user tampil sebagai ID asli dari dataset, karena data tidak memuat judul atau nama artis.
+
+Contoh sesi yang bagus untuk demo (REACTA-P): user 422, sesi 287 (8 dari 10 lagu tertebak). Banyak sesi lain punya
+nilai 0 karena metrik di aplikasi dihitung untuk satu sesi saja. Rata-rata keseluruhan ada di `docs/RESULTS.md`.
+
+## 6. Export trace (opsional)
+
+```bash
+python scripts/06_export_traces.py --n-users 20
+```
+
+Menyimpan trace JSON untuk 20 user test (sesi target terakhir tiap user) dan contoh hitung tangan ke `outputs/traces/`,
+beserta `index.json`. Aplikasi tidak membutuhkan file ini karena trace dihitung langsung. File ini berguna sebagai
+lampiran atau untuk diperiksa manual.
+
+## Batasan
+
+- Hanya ±2 % user dan minimal 50 sesi per user (kode resmi memakai 300), jadi angka absolut berbeda dari paper.
+  Perbedaannya dibahas di `docs/RESULTS.md`.
+- Grid search memakai versi kecil dari grid paper (lihat `configs/train.yaml`).
+- Rata-rata ± std dari 3 seed (paper: 5).
