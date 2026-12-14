@@ -1,44 +1,71 @@
+{% import "_charts.html" as ch %}
+{% set fps = t.fingerprints or {} %}
 {% set inp = t.input %}
 {% set gt = inp.ground_truth %}
-<h2 id="h-riwayat"><span class="eqno">Tahap 2</span> Riwayat sesi</h2>
-<p class="step-lede">Input model adalah {{ inp.sessions|length }} sesi terakhir sebelum sesi target. Setiap sesi dipotong ke
-  10 lagu pertama. Sesi paling bawah adalah sesi terakhir (s<sub>l−1</sub>), yang dipakai lagi oleh spreading dan
-  partial matching.</p>
-
-<dl class="facts">
-  <div><dt>Sesi user di sampel</dt><dd>{{ inp.user_sessions_total|integer }}</dd></div>
-  <div><dt>Event user</dt><dd>{{ inp.user_events_total|integer }}</dd></div>
-  <div><dt>Event sampel sebelum filter</dt><dd>{{ inp.dataset_events_before_filter|integer }}</dd></div>
-  <div><dt>Event sesudah filter (min. 50 sesi)</dt><dd>{{ inp.dataset_events_after_filter|integer }}</dd></div>
-  <div><dt>User sampel sebelum filter</dt><dd>{{ inp.dataset_users_before_filter|integer }}</dd></div>
-  <div><dt>User sesudah filter</dt><dd>{{ inp.dataset_users_after_filter|integer }}</dd></div>
-</dl>
-
-<div class="toggle-row">
-  <label class="check"><input type="checkbox" data-toggle-class="show-gt" data-target="#sesi-list"> Tandai lagu yang ada di sesi target</label>
+<div class="step-head">
+  <p class="kicker">Tahap 2 · Input model</p>
+  <h2 id="h-riwayat">Riwayat sesi</h2>
+  <p class="lede">Model membaca {{ inp.sessions|length }} sesi sebelum sesi target. Satu kolom adalah satu sesi, satu kotak adalah satu lagu.</p>
 </div>
 
 {% if inp.sessions %}
-<ol class="session-list" id="sesi-list">
+<div class="mosaic-tools">
+  <label class="switch"><input type="checkbox" data-toggle-class="show-gt" data-target="#mosaic">
+    <span>Sorot lagu yang muncul lagi di sesi target</span></label>
+  <p class="muted" aria-live="polite" id="mosaic-msg"></p>
+</div>
+
+<ol class="mosaic" id="mosaic" style="--cols: {{ inp.sessions|length }}" aria-label="{{ inp.sessions|length }} sesi input, sesi paling kanan adalah sesi terakhir">
   {% for s in inp.sessions %}
-  <li class="session-row {% if loop.last %}is-last{% endif %}">
-    <div class="session-when">
-      <span class="session-pos">s{{ s.position }}</span>
-      <span class="session-time">{{ s.start_iso }}</span>
-      {% if loop.last %}<span class="tag">sesi terakhir</span>{% endif %}
-    </div>
-    <ul class="chips">
-      {% for tr in s.tracks %}<li class="chip {% if tr in gt %}in-gt{% endif %}"><code class="id">{{ tr }}</code></li>{% endfor %}
-    </ul>
+  <li class="mcol {% if loop.last %}is-last{% endif %}">
+    <span class="mcol-label">s{{ s.position }}</span>
+    <span class="mcol-tiles">
+      {% for tr in s.tracks %}<span class="tile {% if tr in gt %}in-gt{% endif %}" title="{{ tr }}">{{ ch.fp(tr, fps, "fp-tile") }}</span>{% endfor %}
+    </span>
   </li>
   {% endfor %}
 </ol>
+<p class="fine">Warna kotak adalah sidik jari lagu dari embedding m<sub>v</sub>: lagu yang mirip punya warna mirip. Arahkan kursor ke kotak untuk melihat ID-nya.</p>
+
+{% set lastS = inp.sessions[-1] %}
+<div class="split">
+  <section class="card" aria-labelledby="h-last">
+    <h3 id="h-last">Sesi terakhir s{{ lastS.position }}</h3>
+    <p class="muted">{{ lastS.start_iso }}. Sesi ini dipakai lagi oleh spreading dan partial matching di tahap 3.</p>
+    <ol class="tracklist compact">
+      {% for tr in lastS.tracks %}<li><span class="tl-n">{{ loop.index }}</span>{{ ch.track(tr, fps) }}{% if tr in gt %}<span class="tag tag-gt">ada di target</span>{% endif %}</li>{% endfor %}
+    </ol>
+  </section>
+  <section class="card card-target" aria-labelledby="h-gt">
+    <h3 id="h-gt">Sesi target, {{ gt|length }} lagu</h3>
+    <p class="muted">Jawaban yang sebenarnya. Model tidak melihat daftar ini; dipakai hanya di tahap Evaluasi.</p>
+    <ol class="tracklist compact">
+      {% for tr in gt %}<li><span class="tl-n">{{ loop.index }}</span>{{ ch.track(tr, fps) }}</li>{% endfor %}
+    </ol>
+  </section>
+</div>
+
+<details class="more">
+  <summary>Lihat ID lagu di semua {{ inp.sessions|length }} sesi</summary>
+  <ol class="session-ids">
+    {% for s in inp.sessions %}
+    <li><span class="sid">s{{ s.position }}</span><span class="muted">{{ s.start_iso }}</span>
+      <span class="ids">{% for tr in s.tracks %}<code class="id {% if tr in gt %}is-gt{% endif %}">{{ tr }}</code>{% endfor %}</span></li>
+    {% endfor %}
+  </ol>
+</details>
 {% else %}
-<p class="notice is-empty">Trace ini tidak berisi sesi input.</p>
+<div class="notice"><p>Trace ini tidak berisi sesi input.</p></div>
 {% endif %}
 
-<div class="gt-box">
-  <h3>Sesi target (ground truth, {{ gt|length }} lagu)</h3>
-  <p class="help">Dipakai hanya di tahap Evaluasi. Model tidak melihat daftar ini.</p>
-  <ul class="chips">{% for tr in gt %}<li class="chip in-gt"><code class="id">{{ tr }}</code></li>{% endfor %}</ul>
-</div>
+<details class="more">
+  <summary>Data user dan sampel</summary>
+  <dl class="facts">
+    <div><dt>Sesi user di sampel</dt><dd>{{ inp.user_sessions_total|integer }}</dd></div>
+    <div><dt>Event user</dt><dd>{{ inp.user_events_total|integer }}</dd></div>
+    <div><dt>Event sampel sebelum filter</dt><dd>{{ inp.dataset_events_before_filter|integer }}</dd></div>
+    <div><dt>Event sesudah filter (min. 50 sesi)</dt><dd>{{ inp.dataset_events_after_filter|integer }}</dd></div>
+    <div><dt>User sampel sebelum filter</dt><dd>{{ inp.dataset_users_before_filter|integer }}</dd></div>
+    <div><dt>User sesudah filter</dt><dd>{{ inp.dataset_users_after_filter|integer }}</dd></div>
+  </dl>
+</details>

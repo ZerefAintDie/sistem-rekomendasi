@@ -51,27 +51,50 @@ def norm(v) -> float:
     return float(np.linalg.norm(np.asarray(v, float))) if v else 0.0
 
 
-def strip_cells(v, width: float = 384.0) -> list:
-    """Cells of a vector strip: x, width, fill. Diverging scale around 0, scaled by max |v|."""
+def wave_path(v, width: float = 384.0, height: float = 40.0) -> str:
+    """A vector drawn as a waveform: one vertical line per dim, up for positive, down for negative,
+    scaled by max |v|. Returns the SVG path d attribute (one element, even for 1024 dims)."""
     v = np.asarray(v, float)
     if v.size == 0:
-        return []
+        return ""
     m = float(np.abs(v).max()) or 1.0
-    w = width / v.size
-    cells = []
+    mid, half, step = height / 2, height / 2 - 1, width / v.size
+    parts = []
     for i, x in enumerate(v):
-        t = min(abs(x) / m, 1.0)
-        # positive -> blue (#2b5c8a), negative -> orange (#a8501c), 0 -> surface
-        r, g, b = (43, 92, 138) if x >= 0 else (168, 80, 28)
-        fill = f"rgb({round(255 + (r - 255) * t)},{round(255 + (g - 255) * t)},{round(255 + (b - 255) * t)})"
-        cells.append({"x": round(i * w, 2), "w": round(w + 0.05, 2), "fill": fill, "v": float(x), "i": i})
-    return cells
+        dy = max(abs(x) / m * half, 0.4)          # keep zeros visible as a dot on the axis
+        parts.append(f"M{(i + 0.5) * step:.1f} {mid:g}v{-dy if x >= 0 else dy:.1f}")
+    return "".join(parts)
+
+
+def numbers_text(v, digits: int = 4) -> str:
+    """All values of a vector as one plain string (cheaper than one element per value)."""
+    return "  ".join(num(x, digits) for x in v)
+
+
+def fp_code(cells) -> str:
+    """Fingerprint cells -2..2 as a 16-digit string 0..4, drawn into cells by app.js."""
+    return "".join(str(int(c) + 2) for c in cells)
 
 
 def heat_fill(x: float) -> str:
-    """Attention weight 0..1 -> white to blue."""
+    """Attention weight 0..1 -> dark surface (#1d1d21) to light ink (#e6e6ec)."""
     t = max(0.0, min(1.0, float(x)))
-    return f"rgb({round(255 - 212 * t)},{round(255 - 163 * t)},{round(255 - 117 * t)})"
+    lo, hi = (29, 29, 33), (230, 230, 236)
+    return "#{:02x}{:02x}{:02x}".format(*(round(a + (b - a) * t) for a, b in zip(lo, hi)))
+
+
+def frac(x, total) -> float:
+    """x / total clipped to 0..1, for bar widths. 0 when total is 0 or missing."""
+    try:
+        x, total = abs(float(x)), float(total)
+    except (TypeError, ValueError):
+        return 0.0
+    return max(0.0, min(1.0, x / total)) if total else 0.0
+
+
+def absmax(values) -> float:
+    vals = [abs(float(x)) for x in values if x is not None]
+    return max(vals) if vals else 0.0
 
 
 def bar_parts(row: dict, scale: float, zero: float, width: float) -> list:
@@ -126,7 +149,18 @@ METRIC_HELP = {
 }
 
 
+# Metric tiles on the evaluation step, grouped by what they measure.
+METRIC_GROUPS = [
+    ("Semua lagu", ["recall", "ndcg"]),
+    ("Lagu ulang", ["recall_rep", "ndcg_rep"]),
+    ("Lagu baru", ["recall_exp", "ndcg_exp"]),
+    ("Bias", ["rep_bias", "rep_ratio_rec", "rep_ratio_gt", "pop_bias"]),
+]
+
+
 def register(env) -> None:
     env.filters.update(num=num, signed=signed, integer=integer, sci=sci, ln=ln)
-    env.globals.update(norm=norm, strip_cells=strip_cells, heat_fill=heat_fill, bar_parts=bar_parts,
-                       bar_geometry=bar_geometry, METRIC_LABELS=METRIC_LABELS, METRIC_HELP=METRIC_HELP)
+    env.globals.update(norm=norm, wave_path=wave_path, numbers_text=numbers_text, fp_code=fp_code,
+                       heat_fill=heat_fill, bar_parts=bar_parts,
+                       bar_geometry=bar_geometry, frac=frac, absmax=absmax, METRIC_GROUPS=METRIC_GROUPS,
+                       METRIC_LABELS=METRIC_LABELS, METRIC_HELP=METRIC_HELP)

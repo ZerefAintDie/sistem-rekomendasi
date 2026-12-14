@@ -1,10 +1,11 @@
 {% extends "base.html" %}
 {% block main %}
-<section class="panel narrow">
-  <div class="notice is-error" role="alert">
-    <p class="notice-title">{{ title }}</p>
-    <pre class="pre">{{ message }}</pre>
-  </div>
-  <p><a href="/?user={{ user_id }}">Kembali ke pilihan user</a></p>
-</section>
+<header class="page-head">
+  <h1>{{ title }}</h1>
+</header>
+<div class="notice is-error" role="alert">
+  <p class="notice-title">Model tidak bisa menyelesaikan trace untuk user ini</p>
+  <pre class="pre">{{ message }}</pre>
+</div>
+<p><a class="btn btn-secondary" href="/?user={{ user_id }}">Kembali ke pilihan user</a></p>
 {% endblock %}

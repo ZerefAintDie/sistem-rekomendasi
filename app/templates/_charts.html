@@ -1,22 +1,45 @@
-{# SVG charts drawn from trace values. Each chart has a text alternative. #}
+{# Visual pieces drawn from trace values. Each chart keeps its numbers available as text. #}
 
-{% macro vector(v, label, id) %}
-{% set cells = strip_cells(v) %}
-<figure class="vec" id="{{ id }}">
-  <figcaption><b>{{ label|safe }}</b> <span class="vec-meta">{{ v|length }} dimensi, norma {{ norm(v)|num(3) }}</span></figcaption>
-  {% if cells %}
-  <svg class="strip" viewBox="0 0 384 18" preserveAspectRatio="none" role="img"
-       aria-label="Strip nilai {{ v|length }} dimensi. Biru positif, oranye negatif, makin pekat makin besar.">
-    {% for c in cells %}<rect x="{{ c.x }}" y="0" width="{{ c.w }}" height="18" fill="{{ c.fill }}"><title>dim {{ c.i }}: {{ c.v|num(4) }}</title></rect>{% endfor %}
+{# Track fingerprint: 4 x 4 cells from the SVD embedding m_v (see reacta.explain.fingerprint).
+   Toy tracks (A, B, C, D) have no embedding and show their letter instead. #}
+{% macro fp(track, fps, size="") %}
+{% set f = fps.get(track|string) if fps else none %}
+{% if f %}
+<span class="fp {{ size }}" style="--h:{{ f.hue }}" data-c="{{ fp_code(f.cells) }}" aria-hidden="true"></span>
+{% else %}
+<span class="fp fp-letter {{ size }}" aria-hidden="true">{{ track }}</span>
+{% endif %}
+{% endmacro %}
+
+{# A track as it appears in lists: fingerprint + ID. #}
+{% macro track(track, fps, size="") %}
+<span class="trk">{{ fp(track, fps, size) }}<code class="id">{{ track }}</code></span>
+{% endmacro %}
+
+{# Vector as a waveform: up = positive, down = negative, height scaled by max |value|. #}
+{% macro wave(v, label, id, cls="") %}
+<figure class="wave {{ cls }}" id="{{ id }}">
+  <figcaption><span class="wave-name">{{ label|safe }}</span>
+    <span class="wave-meta">{{ v|length }} dimensi · norma {{ norm(v)|num(3) }}</span></figcaption>
+  {% if v %}
+  <svg viewBox="0 0 384 40" preserveAspectRatio="none" role="img"
+       aria-label="Gelombang {{ v|length }} nilai. Garis ke atas positif, ke bawah negatif.">
+    <line x1="0" y1="20" x2="384" y2="20" class="wave-axis"/>
+    <path d="{{ wave_path(v) }}" class="wave-line" vector-effect="non-scaling-stroke"/>
   </svg>
-  <details class="full-numbers">
+  <details class="more">
     <summary>Lihat {{ v|length }} angka</summary>
-    <p class="numbers">{% for x in v %}<span>{{ x|num(4) }}</span>{% endfor %}</p>
+    <p class="numbers">{{ numbers_text(v) }}</p>
   </details>
   {% else %}
-  <p class="help">Vektor tidak tersedia di trace ini.</p>
+  <p class="muted">Vektor tidak tersedia di trace ini.</p>
   {% endif %}
 </figure>
+{% endmacro %}
+
+{# Horizontal bar for one value, scaled against the largest |value| in its column. #}
+{% macro meter(val, maxv, key) %}
+<span class="meter meter-{{ key }}" aria-hidden="true"><span class="meter-fill" style="--f: {{ frac(val, maxv)|round(4) }}"></span></span>
 {% endmacro %}
 
 {% macro attention_bars(weights, label) %}
@@ -30,7 +53,7 @@
     <line x1="0" y1="70" x2="300" y2="70" class="axis"/>
     {% for w in weights %}
       {% set h = 66 * (w / mx if mx > 0 else 0) %}
-      <rect x="{{ (loop.index0 * bw + 1)|round(2) }}" y="{{ (70 - h)|round(2) }}" width="{{ (bw - 2)|round(2) }}" height="{{ h|round(2) }}" class="att-bar"><title>s{{ loop.index }}: {{ w|num(4) }}</title></rect>
+      <rect x="{{ (loop.index0 * bw + 1)|round(2) }}" y="{{ (70 - h)|round(2) }}" width="{{ (bw - 2)|round(2) }}" height="{{ h|round(2) }}" class="att-bar {% if w == mx %}is-max{% endif %}"><title>s{{ loop.index }}: {{ w|num(4) }}</title></rect>
     {% endfor %}
     <text x="0" y="79" class="axis-label">s1</text>
     <text x="300" y="79" class="axis-label" text-anchor="end">s{{ n }}</text>
@@ -43,8 +66,8 @@
 {% set c = 240 / (n if n else 1) %}
 <figure class="heat">
   <figcaption>{{ label }}</figcaption>
-  <svg viewBox="0 0 240 240" role="img" aria-label="{{ label }}: baris = posisi sesi yang bertanya, kolom = sesi yang dilihat.">
-    {% for row in m %}{% set i = loop.index0 %}{% for x in row %}<rect x="{{ (loop.index0 * c)|round(2) }}" y="{{ (i * c)|round(2) }}" width="{{ (c + 0.05)|round(2) }}" height="{{ (c + 0.05)|round(2) }}" fill="{{ heat_fill(x) }}"><title>s{{ i + 1 }} → s{{ loop.index }}: {{ x|num(3) }}</title></rect>{% endfor %}{% endfor %}
+  <svg viewBox="0 0 240 240" role="img" aria-label="{{ label }}: baris = posisi sesi yang bertanya, kolom = sesi yang dilihat. Makin terang makin besar.">
+    {% for row in m %}{% set i = loop.index0 %}{% for x in row %}{% if loop.index0 <= i %}<rect x="{{ (loop.index0 * c)|round(1) }}" y="{{ (i * c)|round(1) }}" width="{{ (c + 0.1)|round(1) }}" height="{{ (c + 0.1)|round(1) }}" fill="{{ heat_fill(x) }}"><title>s{{ i + 1 }} ke s{{ loop.index }}: {{ x|num(3) }}</title></rect>{% endif %}{% endfor %}{% endfor %}
   </svg>
 </figure>
 {% endmacro %}

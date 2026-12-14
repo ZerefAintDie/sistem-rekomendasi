@@ -1,36 +1,44 @@
 # UI notes (Phase 8)
 
-Status: **draft without direction**. `DESIGN.md` does not exist yet because Pino has not chosen the identity, palette,
-typography, mood, or light/dark direction (CLAUDE.md Sec. 8, antislop R-37). Dials: **ENERGY 1 / RHYTHM 1 / MOTION 1**.
-The UI shows a visible "Draft tanpa arah desain" label until `DESIGN.md` exists.
+Direction: `DESIGN.md` (from Pino, 2026-12-14). Dark only, purple accent, Inter, motion "secukupnya", track fingerprints,
+a mix of academic tool and music app. Dials: **ENERGY 2 / RHYTHM 2 / MOTION 2**.
 
-Design Read: an explainer tool for students and lecturers checking a replication, in a "worksheet of calculations"
-visual language, dials ENERGY 1 / RHYTHM 1 / MOTION 1.
+Design Read: an explainer for students and lecturers that walks one REACTA recommendation step by step, in a
+"music player for a model" visual language, dial ENERGY 2 / RHYTHM 2 / MOTION 2.
 
 ## Reasons for each decision (R-31)
 
 | Decision | Reason |
 |---|---|
-| Warm paper background `#f7f6f2`, white surfaces | Supports the worksheet motif. Neutral, so it does not pre-empt Pino's palette. |
-| One accent (teal `#0b6461`) | Marks only "where you are" (current step) and the main action (Lanjut, Hitung trace). |
-| BL blue, SPR orange, P olive | Each ACT-R component keeps the same color in every step (formulas, tables, score bars), so it can be followed across steps. |
-| System font stack | Draft: no typeface picked without Pino's direction, and no web font to load. |
-| Monospace only for track/user IDs | IDs are codes. Aligned digits make it easier to compare the same ID across steps. |
-| Serif math font in formula lines | Formulas look like the paper's equations, with the Eq. number on the right (identity motif). |
-| Identity motif: formula line, then this user's numbers | Every step opens with the paper's equation and then the same quantity filled in for this user. That is the core of "non-blackbox". |
-| Stepper with 7 numbered steps, one step visible at a time | Follows the model's order (CLAUDE.md Sec. 8). Each step is a real anchor, so the page also works without JS (all steps stacked). |
-| `<details>` for full numbers | Shows the numbers in short form first and opens every term on request. Native control, so it works with the keyboard. |
-| SVG charts drawn in templates | Vector strip, attention bars, heatmap, and score composition bar need no chart library. Each SVG has an `aria-label`, and the numbers are also shown as text. |
-| Light/dark toggle plus `prefers-color-scheme` | R-21: no strong reason for a fixed theme, so both themes are built and checked. |
-| Radius 4px everywhere, round only for step numbers | No pill shapes. The circle marks a step number, not decoration. |
-| No shadows, glow, gradients, or icons | Nothing on the page needs elevation, and no icon adds information beyond the text. |
-| Motion: CSS spinner in the loading state only | MOTION 1. The spinner signals a real wait (data/model loading, trace being computed) and slows down under `prefers-reduced-motion`. |
-| Score table becomes one block per track below 40rem | On a phone a 9-column table would hide r(v) and the bar behind a horizontal scroll. |
+| Dark theme only, no toggle | Pino's choice (DESIGN.md). Music apps are dark by convention, and the fingerprints read best on a dark ground. |
+| Neutral grey base `#141416`, surfaces `#1d1d21` / `#26262b` | DESIGN.md asks for dark grey, not purple-tinted black, so the accent stays the only purple. |
+| Purple accent `#6a4bd8` (fills) / `#b9a2ff` (text, focus) | Pino's choice. Used only for the current step, the primary action, selected tabs/rows, and focus (R-01 purple-on-dark kept by Pino with this limit). |
+| BL blue, SPR orange, P green | Data colours for the three ACT-R terms, the same in formulas, meters, score bars and BL̂/SPR̂. They are a chart encoding, not UI decoration. |
+| Inter, self-hosted woff2 (OFL) | Pino's choice. Tabular figures keep columns of numbers aligned; self-hosting avoids a call to a font CDN when the app opens. |
+| Serif math font for formulas | Formulas look like the paper's equations; the Eq. number sits in each formula card (academic motif). |
+| Sidebar with the 7 steps + bottom player bar | Music-app motif that maps onto the model: the steps are the "playlist", the bar moves to the previous/next step and shows progress. |
+| Track fingerprint (4 × 4 cells) next to every track ID | Pino's choice. Drawn from the real SVD embedding m_v (hue = angle in the catalogue's 2D PCA plane, cells = z-scores of 16 dim groups), labelled "bukan cover album". Replaces album art without inventing any. Toy tracks show their letter. |
+| Session mosaic in step 2 | One column per session, one fingerprint per track: the whole input of the model on one screen, and similar tracks visibly cluster. |
+| Vectors drawn as waveforms | Second music motif: up = positive, down = negative. All numbers stay one click away ("Lihat angka"). |
+| One sentence per step, explanation in "Cara hitung" | Pino found the old UI too wordy. The academic detail is still there, folded. |
+| Tracklists instead of tables | Same data as before in a music-app row form; on phones each row re-flows instead of scrolling sideways. |
+| Cards with radius 14 px, rows 10 px, tags 6 px, step numbers round | Radius marks hierarchy: containers > rows > labels. No pills. |
+| One shadow (player bar) | The bar is the only element that floats above the page. |
+| Motion: panel fade-in (0.22 s), meters grow (0.5 s), switch and disclosure transitions | MOTION 2: shows that a step changed and draws the eye to the values. Off under `prefers-reduced-motion`. |
+| Dashed border for the target session | Marks "the answer the model does not see" without adding a colour. |
+| ✓ mark plus bold ID for hits | Hit status is text, not colour only. |
+| Arrows only in the player (⏮ ⏭) and in flow diagrams | They show direction of travel or data flow; no decorative arrows on buttons. |
 
 ## States
 
-- Loading: the app loads data and the checkpoint in a background thread. The page shows a status notice and reloads by itself (polls `/api/status`).
-- Model not trained: no checkpoint means the home page shows which script to run. The hand-computed example still works.
-- Data missing: shows that `02_extract_sample.py` and `03_preprocess.py` need to run first.
-- Error: shows the exception when loading or tracing fails. An unknown user or session returns a 404 with an explanation, and a non-numeric ID returns a 422.
-- Empty: users with no matches in the search, no new tracks, no history (BL/SPR undefined), an undefined metric (for example, no new tracks in the ground truth).
+- Loading: status notice with spinner, polls `/api/status` and reloads itself. Trace URLs answer 503 with the same notice.
+- Model not trained / data missing: home shows which script to run; the hand example still opens.
+- Error: unknown user (404), non-numeric ID (422), session that is not a target (404), trace failure (500 page with the exception).
+- Empty: no history (BL/SPR undefined), no new tracks, filter with no rows, undefined metric ("tidak ada").
+
+## Verification (2026-12-14)
+
+Click-through with Playwright on Chrome at 1440 × 900 and 390 × 844: every control listed in the delivery report,
+0 failures, no JavaScript errors, no horizontal overflow on any step. Contrast pairs checked with the antislop
+contrast script (lowest text pair: muted `#a8a8b3` on `#2e2e35`, 5.72:1; white on purple fill 5.82:1;
+control borders `#73737f` 3.59:1 to 4.12:1 against every surface they sit on).
