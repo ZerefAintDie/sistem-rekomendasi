@@ -2,7 +2,7 @@
 host: 127.0.0.1
 port: 8000
 device: cpu                     # cpu keeps the GPU free for training; cuda also works
-checkpoint: reacta_P_seed2025.pt  # file in train.yaml paths.checkpoints
+checkpoint: reacta_U_seed2025.pt  # file in train.yaml paths.checkpoints
 split: test                     # targets shown in the UI
 top_n: 50                       # score rows kept in a trace
 n_actr: 30                      # history tracks shown in the ACT-R step
