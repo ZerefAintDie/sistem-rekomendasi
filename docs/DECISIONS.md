@@ -7,7 +7,7 @@ Satu baris per keputusan: **keputusan**, alasan, sumber. "Resmi" = kode https://
 | Keputusan | Alasan | Sumber |
 |---|---|---|
 | Sampling dilakukan streaming dari arsip tanpa mengekstrak file sesi | Data sesi 17,6 GB setelah dekompresi, disk kosong hanya ±8 GB | `docs/DATA_SCHEMA.md` |
-| Hash user: splitmix64(user_id + seed) % 1000 < 20 | `hash()` Python untuk int = nilai int itu sendiri; mixer membuat sampel tidak bergantung pola ID. Tetap deterministik | CLAUDE.md §4.3 |
+| Hash user: finaliser splitmix64 atas (user_id + seed · 0x9E3779B97F4A7C15) mod 2^64, lalu % 1000 < 20 (rumus persis direkonstruksi 2026-12-12: lolos untuk 100 % user di sampel) | `hash()` Python untuk int = nilai int itu sendiri; mixer membuat sampel tidak bergantung pola ID. Tetap deterministik | CLAUDE.md §4.3 |
 | Minimal 50 sesi per user (bukan 300) | CLAUDE.md §4.3. Resmi memakai `min_sessions: 300`, tetapi di sampel 2 % hanya 119 user yang lolos 300 sesi; dengan 50 sesi ada 9.786 user | CLAUDE.md, `configs/deezer/au2actr.json` |
 | Sesi memakai `session_id` bawaan data, waktu sesi = `ts` event pertama | Data sudah berisi `session_id`; resmi juga memakai `session_id` dan `ts` baris pertama | `au2actr/data/datasets/deezer.py` |
 | Potong ke 10 lagu pertama per sesi | Paper catatan kaki 2. Di data ini semua sesi sudah tepat 10 lagu, jadi pemotongan tidak mengubah apa pun | paper, inspeksi data |
@@ -78,3 +78,11 @@ Satu baris per keputusan: **keputusan**, alasan, sumber. "Resmi" = kode https://
 | UI dibangun sebagai "draft without direction" (ENERGY 1 / RHYTHM 1 / MOTION 1) | DESIGN.md belum ada, Pino belum memberi arah desain; sesi tidak bisa bertanya | CLAUDE.md §8, antislop R-37; alasan visual di docs/UI_NOTES.md |
 | UI memakai `configs/app.yaml` (device cpu, checkpoint reacta_P_seed2025.pt) | GPU dipakai training; trace satu user di CPU ±1,6 detik | pengukuran lokal |
 | Kolom t_k (unix detik) tidak ditampilkan untuk data nyata | t_s − t_k (detik) dan hari sudah memuat informasi yang sama dan muat di layar HP | keputusan tampilan |
+
+## Rekonstruksi `src/reacta/data/` (2026-12-12)
+
+| Keputusan | Alasan | Sumber |
+|---|---|---|
+| Paket `src/reacta/data/` ditulis ulang dari nol | Aturan `.gitignore` `data/` ikut mengabaikan `src/reacta/data/`, sehingga paket ini tidak pernah di-commit dan hilang bersama VPS. Aturan diganti `/data/` | — |
+| Verifikasi: hasil `03_preprocess.py` baru dibandingkan dengan `data/processed` lama: semua array identik (float ≤ 1,2e-7), kecuali urutan `fav_ids` untuk lagu dengan BL seri (`fav_bl` sama, `m_long` tidak berubah). Evaluasi ulang test: PISA-U NDCG 5,895 (lama 5,895), ACT-R-Repeat NDCG 13,123 (lama 13,124) | Memastikan checkpoint lama tetap valid dengan kode baru | `outputs/results/` |
+| `inspect_archive.py` dan `extract_sample.py` tidak bisa diuji ulang dengan arsip (arsip tidak ada di mesin ini); hash sampling dicek terhadap `events.parquet` | Arsip 9,8 GB tidak tersedia lokal | — |
