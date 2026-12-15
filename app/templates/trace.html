@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% import "_charts.html" as ch %}
-{% block title %}{% set inp = t.input %}{% if is_toy %}Contoh hitung tangan{% else %}User {{ inp.user_id }}, sesi {{ inp.target_session_id }}{% endif %} · Replikasi REACTA{% endblock %}
+{% block title %}{% set inp = t.input %}{% if is_toy %}Contoh hitung tangan{% else %}{{ user_name(inp.user_id) or 'User ' ~ inp.user_id }}, sesi {{ inp.target_session_id }}{% endif %} · Replikasi REACTA{% endblock %}
 {% block stepper %}{% set inp = t.input %}
   {% with has_trace=True, current="", pick_href=("/" if is_toy else "/?user=" ~ inp.user_id) %}{% include "_stepper.html" %}{% endwith %}
 {% endblock %}
@@ -16,7 +16,8 @@
     <h1>Contoh 4 lagu dari slide</h1>
     {% else %}
     <p class="kicker">{{ t.model_name }} · <code>{{ t.checkpoint }}</code></p>
-    <h1>User <span class="id">{{ inp.user_id }}</span></h1>
+    {% set uname = user_name(inp.user_id) %}
+    <h1>{% if uname %}<span class="alias">{{ uname }}</span> {% endif %}<span class="id-line">User <span class="id">{{ inp.user_id }}</span></span></h1>
     {% endif %}
     <p class="hero-meta">Sesi target {% if not is_toy %}<span class="id">{{ inp.target_session_id }}</span>, {% endif %}{{ inp.target_iso }}
       · {{ inp.sessions|length }} sesi dibaca · {{ t.scores.n_candidates|integer }} lagu diberi skor</p>

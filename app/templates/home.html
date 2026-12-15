@@ -57,7 +57,7 @@
              value="{{ user_id if user_id is not none else '' }}"
              aria-describedby="user-msg" data-users="/api/users">
       <datalist id="user-list">
-        {% for u in users.users %}<option value="{{ u.user_id }}">{{ u.n_sessions }} sesi</option>{% endfor %}
+        {% for u in users.users %}<option value="{{ u.user_id }}">{% if u.name %}{{ u.name }}, {% endif %}{{ u.n_sessions }} sesi</option>{% endfor %}
       </datalist>
       <p class="field-msg" id="user-msg" aria-live="polite"></p>
     </div>
@@ -84,6 +84,7 @@
   <ul class="user-grid" id="user-grid" data-batch="24">
     {% for u in users.users %}
     <li><a class="user-card" href="/lihat?user={{ u.user_id }}">
+      {% if u.name %}<span class="alias user-name">{{ u.name }}</span>{% endif %}
       <span class="user-id">{{ u.user_id }}</span>
       <span class="user-meta">{{ u.n_sessions|integer }} sesi di sampel</span>
     </a></li>

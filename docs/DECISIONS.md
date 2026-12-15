@@ -87,3 +87,9 @@ Satu baris per keputusan: **keputusan**, alasan, sumber. "Resmi" = kode https://
 | Paket `src/reacta/data/` ditulis ulang dari nol | Aturan `.gitignore` `data/` ikut mengabaikan `src/reacta/data/`, sehingga paket ini tidak pernah di-commit dan hilang bersama VPS. Aturan diganti `/data/` | — |
 | Verifikasi: hasil `03_preprocess.py` baru dibandingkan dengan `data/processed` lama: semua array identik (float ≤ 1,2e-7), kecuali urutan `fav_ids` untuk lagu dengan BL seri (`fav_bl` sama, `m_long` tidak berubah). Evaluasi ulang test: PISA-U NDCG 5,895 (lama 5,895), ACT-R-Repeat NDCG 13,123 (lama 13,124) | Memastikan checkpoint lama tetap valid dengan kode baru | `outputs/results/` |
 | `inspect_archive.py` dan `extract_sample.py` tidak bisa diuji ulang dengan arsip (arsip tidak ada di mesin ini); hash sampling dicek terhadap `events.parquet` | Arsip 9,8 GB tidak tersedia lokal | — |
+
+## Nama samaran di UI
+
+| Keputusan | Alasan | Sumber |
+|---|---|---|
+| UI menampilkan judul lagu dan nama user **fiktif** di samping ID asli (`app/aliases.py`, `configs/app.yaml: aliases`). Nama dibuat dari daftar kata, deterministik dari ID + seed, unik di 50.000 lagu dan 9.786 user. Bisa dimatikan lewat tombol "Tampilkan nama samaran" atau `aliases.enabled: false` | Permintaan Pino (2026-12-15) supaya presentasi tidak menyebut "user 422, lagu 13001". Sengaja nama fiktif, bukan judul lagu asli, karena ID Deezer tidak bisa dipetakan ke lagu sebenarnya. Model, trace, JSON unduhan, dan metrik tetap memakai ID | Pino, sesi 2026-12-15 |

@@ -11,9 +11,10 @@
 {% endif %}
 {% endmacro %}
 
-{# A track as it appears in lists: fingerprint + ID. #}
+{# A track as it appears in lists: fingerprint + fictional name (when aliases are on) + ID. #}
 {% macro track(track, fps, size="") %}
-<span class="trk">{{ fp(track, fps, size) }}<code class="id">{{ track }}</code></span>
+{% set name = song_name(track) %}
+<span class="trk">{{ fp(track, fps, size) }}<span class="trk-text">{% if name %}<span class="alias">{{ name }}</span>{% endif %}<code class="id">{{ track }}</code></span></span>
 {% endmacro %}
 
 {# Vector as a waveform: up = positive, down = negative, height scaled by max |value|. #}

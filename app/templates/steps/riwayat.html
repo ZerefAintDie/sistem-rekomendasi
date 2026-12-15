@@ -20,7 +20,7 @@
   <li class="mcol {% if loop.last %}is-last{% endif %}">
     <span class="mcol-label">s{{ s.position }}</span>
     <span class="mcol-tiles">
-      {% for tr in s.tracks %}<span class="tile {% if tr in gt %}in-gt{% endif %}" title="{{ tr }}">{{ ch.fp(tr, fps, "fp-tile") }}</span>{% endfor %}
+      {% for tr in s.tracks %}<span class="tile {% if tr in gt %}in-gt{% endif %}" title="{% if song_name(tr) %}{{ song_name(tr) }}, {% endif %}{{ tr }}">{{ ch.fp(tr, fps, "fp-tile") }}</span>{% endfor %}
     </span>
   </li>
   {% endfor %}

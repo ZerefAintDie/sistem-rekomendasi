@@ -13,6 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
+from app import aliases
 from reacta.config import Config, load_config, resolve
 from reacta.explain.fingerprint import build_index, fingerprints_for
 
@@ -81,6 +82,7 @@ class TraceService:
             return
         self.bundle = load_bundle(processed)
         self._index_users()
+        self._build_aliases()
         self.fp_index = build_index(self.bundle.embeddings["track_ids"], self.bundle.embeddings["svd"])
         ck_path = self.checkpoint_path()
         if not ck_path.exists():
@@ -117,6 +119,18 @@ class TraceService:
                          "n_sessions": int(ses["user_ptr"][u + 1] - ses["user_ptr"][u])})
         rows.sort(key=lambda r: r["user_id"])
         self._users = rows
+
+    def _build_aliases(self) -> None:
+        """Fictional display names (configs/app.yaml: aliases). Display only, IDs stay in traces."""
+        acfg = self.cfg.get("aliases") or {}
+        if not acfg.get("enabled", False):
+            aliases.current = aliases.Aliases()
+            return
+        aliases.current = aliases.build_aliases(self.bundle.embeddings["track_ids"],
+                                                [r["user_id"] for r in self._users],
+                                                seed=int(acfg.get("seed", 0)))
+        for r in self._users:
+            r["name"] = aliases.current.user(r["user_id"])
 
     def _info(self) -> dict:
         st = self.bundle.stats
