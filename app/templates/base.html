@@ -8,7 +8,7 @@
   <link rel="icon" href="data:,">
   <link rel="preload" href="/static/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/css/app.css">
-  <script>document.documentElement.classList.add("js");</script>
+  <script>document.documentElement.classList.add("js");try { if (localStorage.getItem("reacta-ids-only") === "1") document.documentElement.classList.add("ids-only"); } catch (e) {}</script>
 </head>
 <body class="page-{{ page }}">
   <a class="skip" href="#isi">Lompat ke isi</a>
@@ -22,6 +22,10 @@
       <div class="side-foot">
         <a class="side-link {% if page == 'toy' %}is-current{% endif %}" href="/contoh#langkah-riwayat"
            {% if page == 'toy' %}aria-current="page"{% endif %}>Contoh hitung tangan</a>
+        {% if aliases_on() %}
+        <label class="switch switch-alias"><input type="checkbox" id="alias-toggle" checked aria-describedby="alias-note">Tampilkan nama samaran</label>
+        <p class="alias-note" id="alias-note">Judul lagu dan nama user dibuat acak dari ID untuk presentasi. Bukan judul atau nama asli. ID asli tetap tampil di sampingnya.</p>
+        {% endif %}
         <p class="side-note">Tran dkk., RecSys 2025.
           <a href="https://github.com/deezer/recsys25-reacta" rel="noopener">Kode resmi</a>.
           Data: sampel Deezer, lagu hanya berupa ID.</p>

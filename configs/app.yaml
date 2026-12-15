@@ -13,3 +13,6 @@ configs:
   data: configs/data.yaml
   model: configs/model.yaml
   train: configs/train.yaml
+aliases:                        # fictional display names for presentation (app/aliases.py)
+  enabled: true                 # false: UI shows raw IDs only
+  seed: 2025                    # same seed -> same names

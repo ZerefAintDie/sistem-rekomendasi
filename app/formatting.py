@@ -158,9 +158,25 @@ METRIC_GROUPS = [
 ]
 
 
+def song_name(track) -> str:
+    """Fictional title of a track ID, '' when aliases are off or the ID is a toy letter."""
+    from app import aliases
+    return aliases.current.track(track)
+
+
+def user_name(user_id) -> str:
+    from app import aliases
+    return aliases.current.user(user_id)
+
+
+def aliases_on() -> bool:
+    from app import aliases
+    return aliases.current.enabled
+
+
 def register(env) -> None:
     env.filters.update(num=num, signed=signed, integer=integer, sci=sci, ln=ln)
-    env.globals.update(norm=norm, wave_path=wave_path, numbers_text=numbers_text, fp_code=fp_code,
+    env.globals.update(song_name=song_name, user_name=user_name, aliases_on=aliases_on, norm=norm, wave_path=wave_path, numbers_text=numbers_text, fp_code=fp_code,
                        heat_fill=heat_fill, bar_parts=bar_parts,
                        bar_geometry=bar_geometry, frac=frac, absmax=absmax, METRIC_GROUPS=METRIC_GROUPS,
                        METRIC_LABELS=METRIC_LABELS, METRIC_HELP=METRIC_HELP)

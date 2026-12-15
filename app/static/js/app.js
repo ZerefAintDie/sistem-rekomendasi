@@ -121,6 +121,17 @@
     apply();
   });
 
+  // ------------------------------------------------------------ fictional names on/off (kept across pages)
+  var aliasBox = document.getElementById("alias-toggle");
+  if (aliasBox) {
+    var root = document.documentElement;
+    aliasBox.checked = !root.classList.contains("ids-only");
+    aliasBox.addEventListener("change", function () {
+      root.classList.toggle("ids-only", !aliasBox.checked);
+      try { localStorage.setItem("reacta-ids-only", aliasBox.checked ? "0" : "1"); } catch (e) {}
+    });
+  }
+
   // ------------------------------------------------------------ score filter
   var filter = document.getElementById("score-filter");
   var list = document.getElementById("score-table");
@@ -231,7 +242,7 @@
             dl.innerHTML = "";
             j.users.forEach(function (u) {
               var o = document.createElement("option");
-              o.value = u.user_id; o.textContent = u.n_sessions + " sesi";
+              o.value = u.user_id; o.textContent = (u.name ? u.name + ", " : "") + u.n_sessions + " sesi";
               dl.appendChild(o);
             });
             if (q && j.total === 0) setMsg(userMsg, "Tidak ada user test dengan ID berawalan " + q + ".", true);

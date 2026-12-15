@@ -88,7 +88,7 @@ Dataset 9,8 GB `.tar.gz` terlalu besar untuk dipakai utuh. Aturan:
    - Katalog lagu tetap 50.000 lagu (embedding semua lagu dipertahankan) supaya kandidat rekomendasi sama dengan paper.
    - Simpan ke `data/sample/*.parquet` + `data/sample/manifest.json` (seed, jumlah user, jumlah event, tanggal).
 4. Kalau data belum berbentuk sesi: sesi dibentuk dengan aturan dari kode resmi. Kalau tidak ada, default: jeda > 30 menit memulai sesi baru (catat sebagai asumsi).
-5. Data hanya berisi **ID** lagu dan user, tanpa judul. UI menampilkan ID apa adanya. **Jangan mengarang judul lagu, nama artis, atau cover.**
+5. Data hanya berisi **ID** lagu dan user, tanpa judul. **Jangan mengarang judul lagu asli, nama artis, atau cover.** Pengecualian (keputusan Pino, 2026-12-15): UI boleh menampilkan **nama samaran fiktif** dari `app/aliases.py` selama ID asli tetap tampil di sampingnya, ada label jelas bahwa itu nama samaran, dan bisa dimatikan. Model, trace, dan data tetap memakai ID.
 
 ## 5. Struktur project
 
@@ -232,7 +232,7 @@ Urutan kerja UI:
 Ketentuan isi khusus project ini:
 - Alur aplikasi mengikuti alur model, bertahap: **Pilih user → Riwayat sesi → Komponen ACT-R → PISA → Lagu baru (audio → f → g) → Skor & ranking → Evaluasi**. Pengguna bisa maju/mundur per tahap dan membuka detail angka di tiap tahap.
 - Setiap angka yang tampil berasal dari Trace (data nyata model) atau contoh mainan yang diberi label jelas "contoh hitung tangan". Tidak ada statistik, testimoni, atau klaim karangan (R-17, R-36, R-38).
-- Track ditampilkan dengan ID asli, tanpa judul/cover karangan.
+- Track dan user ditampilkan dengan ID asli. Nama samaran fiktif (Bagian 4.5) boleh tampil di sampingnya dengan label "nama samaran"; tanpa cover karangan.
 - Wajib ada state kosong, loading, dan error (misalnya model belum dilatih, user tidak punya cukup sesi, trace gagal dibuat).
 - Bisa dipakai dengan keyboard, fokus terlihat, kontras WCAG AA, rapi di layar HP.
 - Tidak ada tombol mati: setiap kontrol punya aksi nyata.

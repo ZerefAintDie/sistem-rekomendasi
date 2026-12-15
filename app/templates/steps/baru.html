@@ -41,7 +41,7 @@
   <div>
   {% for r in nt.tracks %}
   <section class="flow flow-new card" role="tabpanel" id="panel-new-{{ loop.index }}" aria-labelledby="tab-new-{{ loop.index }}" {% if not loop.first %}data-hidden{% endif %}>
-    <p class="sess-title">Lagu <code class="id">{{ r.track }}</code>, peringkat {{ r.rank|integer }}</p>
+    <p class="sess-title">{% set name = song_name(r.track) %}{% if name %}<span class="alias">{{ name }}</span> {% endif %}Lagu <code class="id">{{ r.track }}</code>, peringkat {{ r.rank|integer }}</p>
     {% if r.f_a %}
     <div class="flow-node">{{ ch.wave(r.a_v, "a<sub>v</sub> audio", "a-v-" ~ loop.index) }}</div>
     <div class="flow-step" aria-hidden="true"><span>↓</span> f</div>

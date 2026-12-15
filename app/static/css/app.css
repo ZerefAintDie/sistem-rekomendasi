@@ -103,6 +103,10 @@ a.step:hover { background: var(--surface); color: var(--ink); }
 .side-link.is-current { border-color: var(--accent); }
 .side-note { color: var(--muted); font-size: .75rem; margin: 0; }
 .side-note a { color: var(--muted); }
+/* fictional display names: switch only works with JS, names stay visible without it */
+.switch-alias { display: none; font-size: .875rem; }
+.js .switch-alias { display: inline-flex; }
+.alias-note { color: var(--muted); font-size: .75rem; margin: 0; }
 
 /* ------------------------------------------------------------------ player bar */
 .player {
@@ -234,6 +238,17 @@ select { appearance: none; padding-right: 36px;
 .fp-md { --s: 40px; border-radius: 6px; }
 .trk { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
 .trk .id { overflow: hidden; text-overflow: ellipsis; }
+/* name above, ID below in smaller muted text; with ids-only the ID returns to normal size */
+.trk-text { display: inline-grid; min-width: 0; }
+.alias { font-weight: 600; color: var(--ink); }
+.trk-text .alias { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trk-text .alias + .id, .user-name + .user-id { font-size: .75rem; color: var(--muted); font-weight: 400; }
+.hero h1 .alias { display: block; }
+.hero h1 .alias + .id-line { display: block; font-size: 1rem; font-weight: 500; color: var(--muted); letter-spacing: 0; margin-top: 4px; }
+.ids-only .alias { display: none; }
+.ids-only .trk-text .alias + .id { font-size: .9em; color: inherit; }
+.ids-only .user-name + .user-id { font-size: 1.05rem; color: inherit; font-weight: 600; }
+.ids-only .hero h1 .alias + .id-line { display: inline; font-size: inherit; font-weight: inherit; color: inherit; margin: 0; }
 
 /* ------------------------------------------------------------------ trace hero */
 .hero { display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: 28px; align-items: end; margin-bottom: 12px; }
