@@ -42,9 +42,46 @@ di pytorch.org. Aplikasi web cukup memakai CPU.
 
 ## 2. Mendapatkan data
 
-Ada dua jalan. Pilih salah satu.
+Ada tiga jalan. Pilih salah satu.
 
-### Jalan A: pakai paket data yang sudah diproses (paling cepat)
+### Jalan A: hanya menjalankan aplikasi web (paling ringan)
+
+File `reacta-app-data.zip` (±700 MB, tidak ada di git, minta ke pemilik repo) berisi hanya yang dibutuhkan aplikasi:
+
+| Isi zip | Keterangan |
+|---|---|
+| `data/processed/` (8 file) | Sesi, sampel, embedding, fitur audio, matriks F dan C, popularitas, `stats.json` |
+| `outputs/checkpoints/reacta_P_seed2025.pt` | Model REACTA-P yang dipakai aplikasi (`configs/app.yaml`) |
+
+1. Clone repo dan masuk ke foldernya:
+
+```bash
+git clone https://github.com/ZerefAintDie/sistem-rekomendasi.git
+cd sistem-rekomendasi
+```
+
+2. Taruh `reacta-app-data.zip` di folder itu (root repo, sejajar dengan `README.md`), lalu ekstrak **di tempat**,
+   jangan ke subfolder baru. Path di dalam zip sudah lengkap, jadi folder `data/processed/` dan
+   `outputs/checkpoints/` terbentuk sendiri.
+
+```bash
+# Windows (PowerShell)
+Expand-Archive reacta-app-data.zip -DestinationPath .
+# Linux/macOS
+unzip reacta-app-data.zip
+```
+
+3. Pasang dependensi (langkah 1) lalu jalankan aplikasi (langkah 5):
+
+```bash
+pip install -r requirements.txt
+python scripts/run_app.py      # buka http://127.0.0.1:8000
+```
+
+Paket ini cukup untuk aplikasi, tapi tidak untuk evaluasi semua model (`05_evaluate.py` butuh checkpoint lain). Untuk
+itu pakai Jalan B.
+
+### Jalan B: pakai paket data lengkap yang sudah diproses
 
 File `reacta_data.tar` (±1,8 GB, tidak ada di git, minta ke pemilik repo) berisi `data/sample`, `data/processed`,
 `outputs/checkpoints` (semua model sudah terlatih), dan `outputs/results`. Ekstrak di folder project:
@@ -55,7 +92,7 @@ tar -xf reacta_data.tar
 
 Setelah ini langsung ke **langkah 5 (aplikasi web)**. Langkah 3 dan 4 hanya perlu kalau ingin mengulang training.
 
-### Jalan B: dari arsip asli
+### Jalan C: dari arsip asli
 
 1. Unduh `deezer-recsys25.tar.gz` (±9,8 GB) dari Zenodo (record 17154089) ke `data/raw/`.
 2. Jalankan:
