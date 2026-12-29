@@ -48,7 +48,9 @@ Ada tiga jalan. Pilih salah satu.
 
 ### Jalan A: hanya menjalankan aplikasi web (paling ringan)
 
-File `reacta-app-data.zip` (±700 MB, tidak ada di git, minta ke pemilik repo) berisi hanya yang dibutuhkan aplikasi:
+Unduh `reacta-app-data.zip` (±700 MB) dari
+[Google Drive](https://drive.google.com/drive/folders/1igj8C0SpizYbHXmmt33wWNKaclK78TBa?usp=sharing). Isinya hanya yang
+dibutuhkan aplikasi:
 
 | Isi zip | Keterangan |
 |---|---|
@@ -86,13 +88,14 @@ itu pakai Jalan B.
 ### Jalan B: pakai paket data lengkap yang sudah diproses
 
 File `reacta_data.tar` (±1,8 GB, tidak ada di git, minta ke pemilik repo) berisi `data/sample`, `data/processed`,
-`outputs/checkpoints` (semua model sudah terlatih), dan `outputs/results`. Ekstrak di folder project:
+`outputs/checkpoints`, dan `outputs/results`. Paket ini dibuat sebelum REACTA-P selesai dilatih, jadi checkpoint REACTA-P
+tidak ada di dalamnya. Untuk menjalankan aplikasi, ekstrak juga zip dari Jalan A. Ekstrak di folder project:
 
 ```bash
 tar -xf reacta_data.tar
 ```
 
-Setelah ini langsung ke **langkah 5 (aplikasi web)**. Langkah 3 dan 4 hanya perlu kalau ingin mengulang training.
+Langkah 3 dan 4 hanya perlu kalau ingin mengulang training atau evaluasi.
 
 ### Jalan C: dari arsip asli
 
@@ -198,6 +201,13 @@ python scripts/07_eda.py
 
 Membuat enam chart sampel data ke `docs/eda/`: hasil sampling, sesi per user, sesi per bulan, jam mendengar, popularitas
 lagu, dan lagu ulang. Butuh `data/sample/` dan `data/processed/` (Jalan B atau C). Chart yang sudah jadi ada di repo.
+
+## Lisensi data
+
+Paket data di Google Drive adalah turunan dari
+[Deezer-RecSys25 organic listening events dataset](https://zenodo.org/records/17154089) (Tran dkk., 2025) dengan lisensi
+[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): wajib mencantumkan sumber dan tidak untuk keperluan
+komersial. Perubahan dari data asli: diambil ±2 % user, disaring minimal 50 sesi, lalu diolah menjadi fitur untuk model.
 
 ## Batasan
 
