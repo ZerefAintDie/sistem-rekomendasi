@@ -8,21 +8,23 @@ Replikasi model **REACTA** dari paper:
 
 Project ini melatih dan mengevaluasi REACTA beserta baseline-nya (ACT-R-Repeat, ACT-R-BPR, PISA-U/P) pada **sampel
 ±2 % user** dataset Deezer. Ada juga aplikasi web untuk memilih user dan melihat setiap langkah perhitungan model,
-mulai dari riwayat sesi sampai skor dan evaluasi.
+mulai dari riwayat sesi sampai skor dan evaluasi, serta UI pemutar musik yang menampilkan hasil rekomendasinya.
 
 Hasil lengkap dan perbedaannya dengan paper ada di [docs/RESULTS.md](docs/RESULTS.md). Semua keputusan yang tidak
-tertulis di paper dicatat di [docs/DECISIONS.md](docs/DECISIONS.md).
+tertulis di paper dicatat di [docs/DECISIONS.md](docs/DECISIONS.md). Cara sampling data dijelaskan di
+[docs/SAMPLING.md](docs/SAMPLING.md).
 
 ## Isi folder
 
 | Folder | Isi |
 |---|---|
 | `src/reacta/` | Kode inti: data, ACT-R, model (PISA, REACTA, baseline), training, evaluasi, trace |
-| `scripts/` | Titik masuk, dijalankan berurutan `01` sampai `06`, lalu `run_app.py` |
+| `scripts/` | Titik masuk, `01` sampai `05` untuk pipeline, `06` export trace, `07` chart EDA, `run_app.py` untuk aplikasi |
 | `configs/` | Semua path dan hyperparameter (`data.yaml`, `model.yaml`, `train.yaml`, `app.yaml`) |
-| `app/` | Aplikasi web (FastAPI + Jinja2, CSS/JS sendiri) |
+| `app/` | Aplikasi web (FastAPI + Jinja2, CSS/JS sendiri) dan API untuk `web/` |
+| `web/` | UI pemutar musik (React + Vite) yang memakai API dari `app/` |
 | `tests/` | Test, termasuk contoh hitung tangan dari presentasi (`test_toy_example.py`) |
-| `docs/` | Skema data, keputusan, hasil, catatan UI |
+| `docs/` | Skema data, sampling, chart EDA, keputusan, hasil, catatan UI |
 | `data/`, `outputs/` | Data dan hasil training. **Tidak masuk git** (lihat bagian berikut) |
 
 ## 1. Instalasi
@@ -104,7 +106,8 @@ python scripts/03_preprocess.py           # sesi, urutan, split, matriks C, popu
 ```
 
 Arsip dibaca secara streaming, tidak diekstrak utuh. Aturan sampling ada di `configs/data.yaml`: user dipilih dengan
-`hash(user_id) % 1000 < 20`, lalu disaring yang punya minimal 50 sesi.
+`hash(user_id, seed) % 1000 < 20`, lalu disaring yang punya minimal 50 sesi. Penjelasan lengkap ada di
+[docs/SAMPLING.md](docs/SAMPLING.md).
 
 ## 3. Training (butuh GPU)
 
@@ -156,10 +159,26 @@ halaman menampilkan pesan bahwa model belum dilatih.
 Alur di aplikasi: **Pilih user → Riwayat sesi → Komponen ACT-R → PISA → Lagu baru (audio → f → g) → Skor & ranking →
 Evaluasi**. Ada juga contoh hitung tangan 4 lagu (A, B, C, D) yang angkanya sama dengan slide presentasi.
 
-Lagu dan user tampil sebagai ID asli dari dataset, karena data tidak memuat judul atau nama artis.
+Data tidak memuat judul lagu, nama artis, atau nama user. Nama yang tampil di aplikasi adalah **nama samaran fiktif** dari
+`app/aliases.py`, dan ID asli selalu tampil di sampingnya. Untuk menampilkan ID saja, ubah `aliases.enabled` menjadi
+`false` di `configs/app.yaml`.
 
 Contoh sesi yang bagus untuk demo (REACTA-P): user 422, sesi 287 (8 dari 10 lagu tertebak). Banyak sesi lain punya
 nilai 0 karena metrik di aplikasi dihitung untuk satu sesi saja. Rata-rata keseluruhan ada di `docs/RESULTS.md`.
+
+### UI pemutar musik (React + Vite)
+
+Folder `web/` berisi UI kedua yang tampil seperti app musik: pilih user dan sesi, klik Login, lalu model menghitung dan
+menampilkan beranda serta playlist Discover Weekly (30 lagu). Backend-nya tetap FastAPI di atas, jadi jalankan keduanya di
+dua terminal. Butuh Node.js 20.19 atau lebih baru.
+
+```bash
+python scripts/run_app.py               # terminal 1, backend di port 8000
+cd web && npm install && npm run dev    # terminal 2, buka http://127.0.0.1:5173
+```
+
+Kalau backend memakai port lain, buat file `web/.env.local` berisi `VITE_BACKEND=http://127.0.0.1:8010`. Perbandingan
+model di panel kanan dibaca dari `docs/RESULTS.md`.
 
 ## 6. Export trace (opsional)
 
@@ -170,6 +189,15 @@ python scripts/06_export_traces.py --n-users 20
 Menyimpan trace JSON untuk 20 user test (sesi target terakhir tiap user) dan contoh hitung tangan ke `outputs/traces/`,
 beserta `index.json`. Aplikasi tidak membutuhkan file ini karena trace dihitung langsung. File ini berguna sebagai
 lampiran atau untuk diperiksa manual.
+
+## 7. Chart EDA (opsional)
+
+```bash
+python scripts/07_eda.py
+```
+
+Membuat enam chart sampel data ke `docs/eda/`: hasil sampling, sesi per user, sesi per bulan, jam mendengar, popularitas
+lagu, dan lagu ulang. Butuh `data/sample/` dan `data/processed/` (Jalan B atau C). Chart yang sudah jadi ada di repo.
 
 ## Batasan
 
