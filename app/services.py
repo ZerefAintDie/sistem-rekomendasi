@@ -141,9 +141,9 @@ class TraceService:
     # ------------------------------------------------------------------ queries
     def users(self, query: str = "") -> dict:
         rows = self._users
-        q = query.strip()
+        q = query.strip().lower()
         if q:
-            rows = [r for r in rows if str(r["user_id"]).startswith(q)]
+            rows = [r for r in rows if str(r["user_id"]).startswith(q) or q in r.get("name", "").lower()]
         limit = int(self.cfg.get("user_list_limit", 200))
         return {"total": len(rows), "users": rows[:limit], "limit": limit}
 

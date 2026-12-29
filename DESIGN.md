@@ -29,3 +29,30 @@ Dial: ENERGY 2 / RHYTHM 2 / MOTION 2
 ## Catatan antislop
 
 - Ungu di atas latar gelap termasuk pola R-01 (palet default AI). Pino memilih **tetap ungu** dengan batasan di atas (2026-12-14).
+
+## UI pemutar musik di `web/` (React + Vite)
+
+Jawaban Pino, 2026-12-25. Berlaku untuk `web/` saja. UI proses perhitungan di `app/` tetap memakai arah di atas.
+
+| Hal | Pilihan Pino |
+|---|---|
+| Tata letak | Mirip Spotify: beranda dan halaman playlist seperti screenshot yang diberikan. Ini mengganti batas "tata letak tidak dijiplak" untuk `web/` |
+| Warna | Tetap ungu, tanpa logo dan hijau Spotify |
+| Cover | Sidik jari lagu, ditambah nama samaran dan ID asli |
+| Bar bawah | Lagu terpilih, skor, sebelumnya/berikutnya. Tanpa play dan durasi karena tidak ada audio |
+| Discover Weekly | 30 lagu, metrik tetap dari 10 teratas |
+| Panel kanan | Statistik sesi ini dan perbandingan model, batang horizontal, tanpa rumus |
+
+Design Read: pemutar musik untuk demo hasil REACTA kepada dosen dan mahasiswa, bahasa visual app musik gelap,
+dial ENERGY 2 / RHYTHM 2 / MOTION 2.
+
+Alasan keputusan:
+
+- **Gambar Discover Weekly dari batang miring**: satu batang per lagu, tinggi = skor, warna = sidik jari lagu. Gambarnya
+  berbeda untuk tiap user karena dibuat dari hasil model.
+- **Ungu hanya untuk** tombol utama, lagu terpilih, batang milik hasil ini, dan fokus.
+- **Batang skor lagu diskalakan per baris** terhadap nilai tertinggi di playlist, karena P (sekitar 9) jauh lebih besar dari
+  BL dan SPR (sekitar 0,1). Dengan satu skala bersama, BL dan SPR tidak akan terlihat.
+- **Label "Pernah didengar" / "Baru"** memakai riwayat sebelum sesi target (sumber BL/SPR di trace). Metrik resmi memakai
+  riwayat latih, jadi hitungannya bisa sedikit berbeda.
+- **Chip saringan dan kotak cari berbentuk pil**, tombol dan kartu bersudut kecil: bentuk pil menandai kontrol saringan.

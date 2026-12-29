@@ -2,8 +2,11 @@
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
+from app import aliases
 from app.main import templates
+from app.player_view import parse_results, player_view
 from app.services import LOADING, READY, NotFound
+from reacta.config import resolve
 
 router = APIRouter()
 
@@ -91,7 +94,7 @@ def api_status(request: Request):
 
 
 @router.get("/api/users")
-def api_users(request: Request, q: str = Query("", max_length=20)):
+def api_users(request: Request, q: str = Query("", max_length=40)):
     svc = _svc(request)
     if svc.bundle is None:
         return JSONResponse({"error": svc.status.message, "state": svc.status.state}, status_code=503)
@@ -118,6 +121,31 @@ def api_trace(request: Request, user_id: int, session_id: int):
         return svc.trace(user_id, session_id)
     except NotFound as err:
         return JSONResponse({"error": str(err)}, status_code=404)
+
+
+@router.get("/api/player/{user_id}/{session_id}")
+def api_player(request: Request, user_id: int, session_id: int):
+    """Compact recommendation result for the React UI in web/."""
+    svc = _svc(request)
+    if svc.status.state != READY:
+        return JSONResponse({"error": svc.status.message, "state": svc.status.state}, status_code=503)
+    try:
+        return player_view(svc.trace(user_id, session_id), aliases.current.track, aliases.current.user)
+    except NotFound as err:
+        return JSONResponse({"error": str(err)}, status_code=404)
+    except Exception as err:  # trace could not be built
+        return JSONResponse({"error": f"Rekomendasi gagal dihitung. {type(err).__name__}: {err}"},
+                            status_code=500)
+
+
+@router.get("/api/model-stats")
+def api_model_stats():
+    path = resolve("docs/RESULTS.md")
+    rows = parse_results(path.read_text(encoding="utf-8")) if path.exists() else []
+    if not rows:
+        return JSONResponse({"error": "Tabel hasil di docs/RESULTS.md belum ada. "
+                                      "Jalankan scripts/05_evaluate.py."}, status_code=404)
+    return {"source": "docs/RESULTS.md", "models": rows}
 
 
 @router.get("/api/contoh")
